@@ -2,14 +2,13 @@ import { useAudioContext } from "@/hooks/useAudioContext";
 import { ConcreteSyntax } from "@/languages/statecharts/concrete_syntax";
 import { computeTopology } from "@/languages/statecharts/parser/detect_topology";
 import { parseStatechart } from "@/languages/statecharts/parser/parser";
-import { RuntimeConfiguration } from "@/languages/statecharts/interpreter/runtime_types";
 import { memo, useEffect } from "react";
 import { makeStatechartPlant, PlantRenderProps } from "../Plant";
 
 import dwatchJSON from "./model.json";
 import sndBeep from "./beep.wav";
 import digitalFont from "./digital-font.ttf";
-import "./DigitalWatch.css";
+import styles from "./DigitalWatch.module.css";
 import imgNote from "./noteSmall.png";
 import imgWatch from "./watch.webp";
 import { jsonDeepEqual } from "@/util/is_equal";
@@ -119,19 +118,19 @@ export const DigitalWatch = memo(function DigitalWatch({state: {displayingTime, 
 
       <text x="111" y="126" dominantBaseline="middle" textAnchor="middle" fontFamily="digital-font" fontSize={28} style={{whiteSpace:'preserve'}}>{hhmmss}</text>
     
-      <rect className="watchButtonHelper" x={0} y={54} width={24} height={24} 
+      <rect className={styles.watchButtonHelper} x={0} y={54} width={24} height={24} 
         onMouseDown={() => raiseUIEvent({name: "topLeft", param: true})}
         onMouseUp={() => raiseUIEvent({name: "topLeft", param: false})}
       />
-      <rect className="watchButtonHelper" x={198} y={54} width={24} height={24}
+      <rect className={styles.watchButtonHelper} x={198} y={54} width={24} height={24}
         onMouseDown={() => raiseUIEvent({name: "topRight", param: true})}
         onMouseUp={() => raiseUIEvent({name: "topRight", param: false})}
       />
-      <rect className="watchButtonHelper" x={0} y={154} width={24} height={24}
+      <rect className={styles.watchButtonHelper} x={0} y={154} width={24} height={24}
         onMouseDown={() => raiseUIEvent({name: "bottomLeft", param: true})}
         onMouseUp={() => raiseUIEvent({name: "bottomLeft", param: false})}
       />
-      <rect className="watchButtonHelper" x={198} y={154} width={24} height={24}
+      <rect className={styles.watchButtonHelper} x={198} y={154} width={24} height={24}
         onMouseDown={() => raiseUIEvent({name: "bottomRight", param: true})}
         onMouseUp={() => raiseUIEvent({name: "bottomRight", param: false})}
       />
