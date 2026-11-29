@@ -22,6 +22,7 @@ import { Scrollable } from "@/frontend/App/Components/Scrollable";
 import { NowContext } from "@/frontend/App/NowContext";
 import { SimulatorStuff } from "@/frontend/hooks/useInteractiveSimulator";
 import { PropertyTrace } from "@/mtl-checker/mtl_types";
+import { Toolbar } from "../../Components/Toolbar";
 
 type TracesProps = {
   state: AppState,
@@ -120,7 +121,7 @@ const SavedTracesView = memo(function SavedTracesView({savedTraces, setSavedTrac
 }) {
   return <div>
     {savedTraces.map((savedTrace, i) =>
-      <div key={i} className={appStyles.toolbar} style={{alignItems: 'center'}}>
+      <Toolbar key={i} style={{alignItems: 'center'}}>
         <Tooltip tooltip="replay trace" align="left">
           <button
             onClick={() => onReplayTrace(savedTrace[1])}>
@@ -151,7 +152,7 @@ const SavedTracesView = memo(function SavedTracesView({savedTraces, setSavedTrac
           align="right">
             <DeleteOutlineIcon fontSize="small"/>
         </DoubleClickButton>
-      </div>
+      </Toolbar>
     )}
   </div>
 });
@@ -162,7 +163,7 @@ const Checkboxes = memo(function Checkboxes({state, setState, disableSave, onSav
   disableSave: boolean,
   onSaveTrace: () => void,
 }) {
-  return <div className={appStyles.toolbar} style={{justifyContent: 'space-around', columnGap: '1em'}}>
+  return <Toolbar style={{justifyContent: 'space-around', columnGap: '1em'}}>
     <Tooltip tooltip="scroll down upon new events" align="left">
       <input id="checkbox-autoscroll" type="checkbox" checked={state.autoScroll} onChange={e => setState.setAutoScroll(e.target.checked)}/>
       <label htmlFor="checkbox-autoscroll">auto-scroll</label>
@@ -174,5 +175,5 @@ const Checkboxes = memo(function Checkboxes({state, setState, disableSave, onSav
       >
       <SaveOutlinedIcon fontSize="small"/> save trace
     </button>
-  </div>
+  </Toolbar>
 });

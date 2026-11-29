@@ -1,5 +1,3 @@
-import appStyles from "../../App.module.css";
-
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { DEVSTrace } from "@/languages/devs/trace";
 import { memo, useCallback, useMemo } from "react";

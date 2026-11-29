@@ -1,7 +1,6 @@
 .App {
   color-scheme: light dark;
 
-
   --warning-bg-color: light-dark(#ffd666, #756200);
 
   --error-color: light-dark(rgb(204, 0, 0), rgb(255, 82, 82));
@@ -62,8 +61,6 @@
   --tooltip-arrow-size: 6px;
 
   --button-roundedness: 6px;
-
-
 }
 
 .App a {
@@ -184,41 +181,6 @@
   flex-direction: row;
 }
 
-.toolbar {
-  display: flex;
-  align-items: end;
-  flex-wrap: wrap;
-}
-/* input elements have rounded corners by default */
-.toolbar button,
-.toolbar input:not([type=checkbox]),
-.toolbar textarea
-{
-  height: 26px;
-
-  border-top-right-radius: var(--button-roundedness);
-  border-bottom-right-radius: var(--button-roundedness);
-  border-top-left-radius: var(--button-roundedness);
-  border-bottom-left-radius: var(--button-roundedness);
-}
-
-/* no rounded corners if input element touches another input element that is part of the same toolbar */
-.toolbar:not(:has(.toolbar)) *:has(+ * button) button,
-.toolbar:not(:has(.toolbar)) *:has(+ * input) button,
-.toolbar:not(:has(.toolbar)) *:has(+ * button) input,
-.toolbar:not(:has(.toolbar)) *:has(+ * input) input
- {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.toolbar:not(:has(.toolbar)) *:has(button) + * button,
-.toolbar:not(:has(.toolbar)) *:has(input) + * button,
-.toolbar:not(:has(.toolbar)) *:has(button) + * input,
-.toolbar:not(:has(.toolbar)) *:has(input) + * input
- {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-}
 
 .statusBar {
   background-color: var(--statusbar-bg-color);

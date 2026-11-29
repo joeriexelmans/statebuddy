@@ -1,5 +1,3 @@
-import styles from "../../App.module.css";
-
 // icons
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
@@ -15,6 +13,7 @@ import { TwoStateButton } from "../../Components/TwoStateButton";
 import { WithSetters } from "../../../util/partial_setter";
 import { PropertyCheckResult2 } from "../../SideBar/PropertyCheckResult";
 import { PropertyCheckStatus } from "@/mtl-checker/mtl_types";
+import { Toolbar } from "../../Components/Toolbar";
 
 type PropertyEditorProps = WithSetters<{
   properties: string[],
@@ -38,7 +37,7 @@ export const PropertiesPanel = memo(function PropertiesPanel({
   return <>
     {properties.map((property, i) => {
       const result = propertyResults && propertyResults[i];
-      return <div style={{display: 'flex'}} key={i} className={styles.toolbar}>
+      return <Toolbar key={i}>
         {result && <SingleProperty
           i={i}
           state={result}
@@ -55,9 +54,9 @@ export const PropertiesPanel = memo(function PropertiesPanel({
           align="right">
           <DeleteOutlineIcon fontSize="small"/>
         </DoubleClickButton>
-      </div>;
+      </Toolbar>;
     })}
-    <div className={styles.toolbar}>
+    <Toolbar>
       <button onClick={() => setProperties(properties => [...properties, ""])} style={{flexGrow:1}}>
         <AddIcon fontSize="small"/> add property
       </button>
@@ -70,7 +69,7 @@ export const PropertiesPanel = memo(function PropertiesPanel({
       <Tooltip tooltip='see MTL examples' align='right'>
         <button onClick={() => window.open("https://github.com/mvcisback/py-metric-temporal-logic/blob/ceb2567ef90f3bd5d7a8d607806a9d2e7021639e/README.md#string-based-api", "_blank")?.focus()}><HelpOutlineIcon fontSize='small'/> help</button>
       </Tooltip>
-    </div>
+    </Toolbar>
   </>
 });
 
