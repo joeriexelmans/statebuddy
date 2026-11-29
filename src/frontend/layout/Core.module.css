@@ -1,3 +1,7 @@
+.layoutBuddy {
+  flex: 1 1 auto;
+}
+
 .layoutBuddy * {
   flex: 1 1 auto;
   box-sizing: border-box;
@@ -7,8 +11,9 @@
   flex-grow: 0;
 }
 
+.layoutBuddy,
 .row,
-.column,
+.col,
 .sizeHint,
 .confine,
 .occupy,
@@ -21,7 +26,7 @@
 .layoutBuddy .row {
   flex-direction: row; /* not really necessary since this is the default */
 }
-.layoutBuddy .column {
+.layoutBuddy .col {
   flex-direction: column;
 }
 

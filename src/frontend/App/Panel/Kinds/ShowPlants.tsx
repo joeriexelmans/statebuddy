@@ -82,7 +82,7 @@ const PlantForm = memo(function PlantForm({name, type, onNameChange, onDelete}: 
 }) {
   return <Toolbar>
     {/* <div>{type}</div> */}
-    <Tooltip tooltip="human-readable name for the plant" fullWidth align="left">
+    <Tooltip tooltip="human-readable name for the plant" align="left">
       <input
         value={name}
         onChange={e => onNameChange(e.target.value)}

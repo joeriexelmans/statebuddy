@@ -26,6 +26,7 @@ import { Toolbar } from "../../Components/Toolbar";
 import { RaisedEvent } from "@/languages/devs/devs_types";
 import { EventTrigger } from "@/languages/statecharts/text/abstract_syntax";
 import { SimulatorStuff } from "@/frontend/hooks/useInteractiveSimulator";
+import { Col, Hug, Occupy, Row, SizeHint } from "@/frontend/layout/Core";
 
 const defaultTopic: MQTTTopicConfig = {
   prefix: "",
@@ -166,83 +167,88 @@ export const MQTT = memo(function MQTT({state, setState, simulator, abstractSynt
     });
   }, [setState._setShallow]);
 
-  return <div>
+  return <Col>
     <Toolbar>
       <label>
         connect to MQTT
         <input type="checkbox" checked={on} onChange={e => setState.setOn(e.target.checked)} />
       </label>
-      <div style={{flexGrow: 1}}/>
-      <Toolbar>
-        <ClickToCopy
-          textToCopy={JSON.stringify(state, null, 2)}
-          tooltip={"copy MQTT configuration"}
-          align="right"
-        >
-          <button>
-            <ContentCopyIcon fontSize="small"/>
-            copy
-          </button>
-        </ClickToCopy>
-        <Tooltip
-          tooltip={"import MQTT configuration from clipboard"}
-          align="right" >
-          <button onClick={onImport}>
-            <ContentPasteIcon fontSize="small"/>
-            paste
-          </button>
+      <Hug>
+        <Toolbar>
+          <ClickToCopy
+            textToCopy={JSON.stringify(state, null, 2)}
+            tooltip={"copy MQTT configuration"}
+            align="right"
+          >
+            <button>
+              <ContentCopyIcon fontSize="small"/>
+              copy
+            </button>
+          </ClickToCopy>
+          <Tooltip
+            tooltip={"import MQTT configuration from clipboard"}
+            align="right" >
+            <button onClick={onImport}>
+              <ContentPasteIcon fontSize="small"/>
+              paste
+            </button>
+          </Tooltip>
+        </Toolbar>
+      </Hug>
+    </Toolbar>
+    <Toolbar>
+      <Hug>
+        <Tooltip align="left" tooltip={{
+          "ok": "connected to broker",
+          "nok": error,
+          "pending": "not connected to broker",
+        }[status]}>
+          <StatusIndicator status={status}/>
         </Tooltip>
-      </Toolbar>
-
+      </Hug>
+      <input
+        placeholder="broker URL"
+        style={{width: 40}}
+        value={brokerUrl}
+        onChange={e => setState.setBrokerUrl(e.target.value)}
+        list="known-brokers"
+      />
+      <datalist id="known-brokers">
+        {knownBrokers.map(brokerUrl => <option key={brokerUrl} value={brokerUrl}/>)}
+      </datalist>
     </Toolbar>
     <Toolbar>
-      <Tooltip align="left" tooltip={{
-        "ok": "connected to broker",
-        "nok": error,
-        "pending": "not connected to broker",
-      }[status]}>
-        <StatusIndicator status={status}/>
-      </Tooltip>
-      <label style={{flexGrow: 1, display: 'flex'}}>
-        <input
-          placeholder="broker URL"
-          style={{flexGrow: 1, width: 40}}
-          value={brokerUrl}
-          onChange={e => setState.setBrokerUrl(e.target.value)}
-          list="known-brokers"
-        />
-        <datalist id="known-brokers">
-          {knownBrokers.map(brokerUrl => <option key={brokerUrl} value={brokerUrl}/>)}
-        </datalist>
-      </label>
-    </Toolbar>
-    <Toolbar>
-      <Tooltip tooltip="enable/disable authentication with broker" align="left">
-        <label>
-          auth
-          <input type="checkbox" checked={authentication} onChange={e => setState.setAuthentication(e.target.checked)} />
-        </label>
-      </Tooltip>
-      <input style={{flexGrow: 1, width: 40}} placeholder="username" value={user} disabled={!authentication} onChange={e => setState.setUser(e.target.value)}/>
-      <Toolbar style={{flexGrow: 1}}>
-        <input style={{flexGrow: 1, width: 40}} type={seePassword ? "text" : "password"} placeholder="password" value={password} disabled={!authentication} onChange={e => setState.setPassword(e.target.value)}/>
+      <Hug>
+        <Tooltip tooltip="enable/disable authentication with broker" align="left">
+          <label>
+            auth
+            <input type="checkbox" checked={authentication} onChange={e => setState.setAuthentication(e.target.checked)} />
+          </label>
+        </Tooltip>
+      </Hug>
+      <input style={{width: 40}} placeholder="username" value={user} disabled={!authentication} onChange={e => setState.setUser(e.target.value)}/>
+      <Toolbar>
+        <input style={{width: 40}} type={seePassword ? "text" : "password"} placeholder="password" value={password} disabled={!authentication} onChange={e => setState.setPassword(e.target.value)}/>
+        <Hug>
         <Tooltip tooltip="see password" align="right">
           <TwoStateButton active={seePassword} onClick={() => setState.setSeePassword(p => !p)}>
             <VisibilityIcon fontSize="small"/>
           </TwoStateButton>
         </Tooltip>
+        </Hug>
       </Toolbar>
     </Toolbar>
     <Toolbar>
-      <label>
-        CA cert
-        <input type="checkbox" checked={enableCA} onChange={e => setState.setEnableCA(e.target.checked)} />
-      </label>
+      <Hug>
+        <label>
+          CA cert
+          <input type="checkbox" checked={enableCA} onChange={e => setState.setEnableCA(e.target.checked)} />
+        </label>
+      </Hug>
       {enableCA && <textarea
         style={{
           fontFamily: "'Roboto Mono', monospace",
           fontSize: '10pt',
-          flexGrow: 1,
           height: 60,
           boxSizing: 'border-box',
           border: '1px solid var(--separator-color)',
@@ -255,10 +261,9 @@ export const MQTT = memo(function MQTT({state, setState, simulator, abstractSynt
     </Toolbar>
 
     <Toolbar>
-      <label style={{flexGrow: 1, display: 'flex'}}>
+      <label style={{display: 'flex'}}>
         global prefix
         <input
-          style={{flexGrow: 1}}
           value={baseTopic}
           onChange={e => setState.setBaseTopic(e.target.value)}
         />
@@ -281,7 +286,7 @@ export const MQTT = memo(function MQTT({state, setState, simulator, abstractSynt
     <button onClick={() => setState.setTopics(ts => [...ts, defaultTopic])}>
       <AddIcon fontSize="small"/> add topic
     </button>
-  </div>;
+  </Col>;
 });
 
 function TopicSubscriptionView({fullTopic, client, clientStatus}: {fullTopic: string, client: MqttClient|null, clientStatus: StatusType}) {
@@ -370,10 +375,9 @@ function TopicView({topic, setTopic, client, clientStatus, baseTopic, onDelete, 
   const fullPrefix = baseTopic+topic.prefix;
 
   return <fieldset>
-    <legend style={{flexGrow: 1, display: 'flex'}}>
-      <label style={{flexGrow: 1, display: 'flex'}}>
+    <legend>
+      <label>
         <input
-          style={{flexGrow: 1}}
           value={topic.prefix}
           placeholder="topic prefix"
           onChange={e => setTopic(t => ({...t, prefix: e.target.value}))}
@@ -389,38 +393,44 @@ function TopicView({topic, setTopic, client, clientStatus, baseTopic, onDelete, 
       </legend>
       {topic.inputMappings.map((m, i) => {
         const setMapping = makePartialArraySetter(setters.setInputMappings, i);
-        return <Toolbar style={{flexGrow: 1, flexWrap: 'wrap', alignItems: 'start', columnGap: 10}}>
-          <Toolbar style={{flexGrow: 1}}>
-            <TopicSubscriptionView
-              client={client}
-              clientStatus={clientStatus}
-              fullTopic={fullPrefix + m.requestName}
-            />
-            <InputMapping
-              mapping={m}
-              setMapping={setMapping}
-              events={abstractSyntax.inputEvents}
-            />
-          </Toolbar>
-          <Toolbar style={{alignItems: 'start', flexGrow: 1}}>
+        return <Toolbar style={{alignItems: 'start', columnGap: 10}}>
+          <Row>
+            <Hug>
+              <TopicSubscriptionView
+                client={client}
+                clientStatus={clientStatus}
+                fullTopic={fullPrefix + m.requestName}
+              />
+            </Hug>
+            <SizeHint w={200}>
+              <InputMapping
+                mapping={m}
+                setMapping={setMapping}
+                events={abstractSyntax.inputEvents}
+              />
+            </SizeHint>
+          </Row>
+          <Row style={{alignItems: 'start'}}>
             <Payload
               placeholder="MQTT-payload => in-event param"
               payload={m.payload}
               setPayload={makePartialSetter(setMapping, 'payload')}
             />
-            <DoubleClickButton
-              tooltip="delete mapping"
-              align="right"
-              onDoubleClick={() => setters.setInputMappings((m) => m.toSpliced(i, 1))}
-            >
-              <DeleteOutlineIcon fontSize="small"/>
-            </DoubleClickButton>
-          </Toolbar>
+            <Hug>
+              <DoubleClickButton
+                tooltip="delete mapping"
+                align="right"
+                onDoubleClick={() => setters.setInputMappings((m) => m.toSpliced(i, 1))}
+              >
+                <DeleteOutlineIcon fontSize="small"/>
+              </DoubleClickButton>
+            </Hug>
+          </Row>
         </Toolbar>;
       })}
       <button
         onClick={() => setters.setInputMappings((m) => [...m, defaultMapping])}
-        style={{flexGrow: 1}}>
+      >
         <AddIcon fontSize="small"/>
         add input mapping
       </button>
@@ -433,41 +443,47 @@ function TopicView({topic, setTopic, client, clientStatus, baseTopic, onDelete, 
         const fullTopic = fullPrefix + m.requestName;
         const setMapping = makePartialArraySetter(setters.setOutputMappings, i);
         return <div style={{display: 'flex', flexWrap: 'wrap', alignItems: 'start', columnGap: 10}}>
-          <Toolbar style={{flexGrow: 1}}>
+          <Toolbar>
+            <SizeHint w={200}>
             <OutputMapping
               mapping={m}
               setMapping={setMapping}
               events={[...abstractSyntax.outputEvents].map(e => ({event: e, kind: "event"}))}
             />
-            <ScOutEventSubscriptionView
-              client={client}
-              clientStatus={clientStatus}
-              fullTopic={fullTopic}
-              om={m}
-              simulator={simulator}
-            />
+            </SizeHint>
+            <Hug>
+              <ScOutEventSubscriptionView
+                client={client}
+                clientStatus={clientStatus}
+                fullTopic={fullTopic}
+                om={m}
+                simulator={simulator}
+              />
+            </Hug>
             {/* <FlickeringStatusIndicator status="ok" big={kicked}/> */}
           </Toolbar>
-          <Toolbar style={{alignItems: 'start', flexGrow: 1}}>
+          <Toolbar style={{alignItems: 'start'}}>
             {/* <JavascriptIcon fontSize="small"/> */}
             <Payload
               placeholder="out-event param -> MQTT payload"
               payload={m.payload}
               setPayload={makePartialSetter(setMapping, 'payload')}
             />
-            <DoubleClickButton
-              tooltip="delete mapping"
-              align="right"
-              onDoubleClick={() => setters.setOutputMappings((m) => m.toSpliced(i, 1))}
-            >
-              <DeleteOutlineIcon fontSize="small"/>
-            </DoubleClickButton>
+            <Hug>
+              <DoubleClickButton
+                tooltip="delete mapping"
+                align="right"
+                onDoubleClick={() => setters.setOutputMappings((m) => m.toSpliced(i, 1))}
+              >
+                <DeleteOutlineIcon fontSize="small"/>
+              </DoubleClickButton>
+            </Hug>
           </Toolbar>
         </div>;
       })}
       <button
         onClick={() => setters.setOutputMappings((m) => [...m, defaultMapping])}
-        style={{flexGrow: 1}}>
+      >
         <AddIcon fontSize="small"/>
         add output mapping
       </button>
@@ -476,52 +492,40 @@ function TopicView({topic, setTopic, client, clientStatus, baseTopic, onDelete, 
 }
 
 function InputMapping({mapping, setMapping, events}: WithSetters<{mapping: Event2MQTTMapping}> & {events: Set<string>}) {
-  return <Toolbar style={{flex: '1 1 60px', gap: 6}}>
+  return <Row style={{gap: 6}}>
     <input
-      style={{flex: '1 1 60px', width: 60}}
+      style={{width: 0}}
       placeholder="topic suffix"
       value={mapping.requestName}
       onChange={(e) => setMapping(m => ({...m, requestName: e.target.value}))}
     />
     →
-    {/* <input
-      style={{flex: '1 1 60px', width: 60}}
-      placeholder="event"
-      value={mapping.eventName}
-      onChange={(e) => setMapping(m => ({...m, eventName: e.target.value}))}
-    /> */}
     <select
       className={traceStyles.inputEvent}
-      style={{flex: '1 1 60px', width: 60}}
+      style={{width: 0}}
       value={mapping.eventName}
       onChange={(e) => setMapping(m => ({...m, eventName: e.target.value}))}
     >
       <option value=""></option>
       {[...events].map(e => <option key={e} value={e}>↘{e}</option>)}
     </select>
-  </Toolbar>;
+  </Row>;
 }
 
 function OutputMapping({mapping, setMapping, events}: WithSetters<{mapping: Event2MQTTMapping}> & {events: EventTrigger[]}) {
-  return <Toolbar style={{flex: '1 1 60px', gap: 6}}>
+  return <Toolbar style={{gap: 6}}>
     <select
       className={traceStyles.outputEvent}
-      style={{flex: '1 1 60px', width: 60}}
+      style={{width: 0}}
       value={mapping.eventName}
       onChange={(e) => setMapping(m => ({...m, eventName: e.target.value}))}
     >
       <option value=""></option>
       {events.map(e => <option key={e.event} value={e.event}>↗{e.event}</option>)}
     </select>
-    {/* <input
-      style={{flex: '1 1 60px', width: 60}}
-      placeholder="output event"
-      value={mapping.eventName}
-      onChange={(e) => setMapping(m => ({...m, eventName: e.target.value}))}
-    /> */}
     →
     <input
-      style={{flex: '1 1 60px', width: 60}}
+      style={{width: 0}}
       placeholder="topic suffix"
       value={mapping.requestName}
       onChange={(e) => setMapping(m => ({...m, requestName: e.target.value}))}
@@ -532,7 +536,6 @@ function OutputMapping({mapping, setMapping, events}: WithSetters<{mapping: Even
 function Payload({payload, setPayload, placeholder}: WithSetters<{payload: string}> & {placeholder: string}) {
   return <textarea
     style={{
-      flexGrow: 1,
       fontFamily: "'Roboto Mono', monospace",
       fontSize: '10pt',
       resize: 'vertical',

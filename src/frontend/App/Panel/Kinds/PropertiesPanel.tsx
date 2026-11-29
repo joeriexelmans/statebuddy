@@ -95,7 +95,6 @@ const SingleProperty = memo(function SingleProperty({i, state, property, isActiv
     <Tooltip
       tooltip={error}
       align='left'
-      fullWidth={true}
       error={true}
       showWhen='hover'
       >

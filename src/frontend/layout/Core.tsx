@@ -1,6 +1,6 @@
 import { Children, createContext, useContext, useId, type CSSProperties, type HTMLAttributes, type PropsWithChildren } from "react";
 
-import classes from "./Layout.module.css";
+import classes from "./Core.module.css";
 
 type DivWithChildren = PropsWithChildren<HTMLAttributes<HTMLDivElement>>;
 
@@ -28,9 +28,9 @@ export function Row({children, wrap, style, ...rest}: StackProps) {
     {children}
   </div>
 }
-export function Column({children, wrap, style, ...rest}: StackProps) {
+export function Col({children, wrap, style, ...rest}: StackProps) {
   return <div
-    className={classes.column}
+    className={classes.col}
     style={{flexWrap: expandWrap(wrap), ...style, }}
     {...rest}
   >

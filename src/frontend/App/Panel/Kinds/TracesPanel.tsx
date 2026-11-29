@@ -134,7 +134,7 @@ const SavedTracesView = memo(function SavedTracesView({savedTraces, setSavedTrac
         <Tooltip tooltip='number of input events' align='left'>
           <div style={{display:'inline-block', width: 22, fontSize: 9, textAlign: 'center'}}>({savedTrace[1].trace.length})</div>
         </Tooltip>
-        <Tooltip tooltip='does not have to be unique, can be empty...' align='left' fullWidth={true} showWhen='focus'>
+        <Tooltip tooltip='does not have to be unique, can be empty...' align='left' showWhen='focus'>
           <input
             placeholder="description"
             type="text"

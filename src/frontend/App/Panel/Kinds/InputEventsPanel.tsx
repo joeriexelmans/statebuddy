@@ -233,7 +233,7 @@ export const InputEventsPanel = memo(function ShowInputEvents({
           onSubmit={e => {e.preventDefault(); setDeclaredInputs(ins => ins.some(e => e.event === declareTxt) ? ins : [...ins, {event: declareTxt, savedParams: [], paramTxt: ""}])}}
           style={{display: 'flex', flexGrow: 1}}
         >
-          <Tooltip fullWidth>
+          <Tooltip>
           <input
             style={{flexGrow: 1}}
             placeholder="declare input event ..."
@@ -249,7 +249,7 @@ export const InputEventsPanel = memo(function ShowInputEvents({
         </form>
       </Toolbar>
       <Toolbar style={{flexGrow: 1}}>
-        <DoubleClickButton tooltip="forget all manually declared inputs, parameters" onClick={() => setDeclaredInputs([])} align="right" fullWidth style={{flexGrow: 1}}>
+        <DoubleClickButton tooltip="forget all manually declared inputs, parameters" onClick={() => setDeclaredInputs([])} align="right" style={{flexGrow: 1}}>
           <DeleteOutlineIcon fontSize="small"/> reset inputs
         </DoubleClickButton>
       </Toolbar>

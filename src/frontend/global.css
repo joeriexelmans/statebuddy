@@ -1,14 +1,9 @@
 html {
   height: 100dvh;
-  font-family: Roboto, sans-serif;
-  font-size: 10pt;
-}
-
-body, #root {
-  height: 100%;
 }
 
 body {
+  height: 100%;
   margin: 0;
 
   --background-color: light-dark(white, rgb(31, 33, 36));
@@ -17,8 +12,7 @@ body {
   color-scheme: light dark;
   background-color: var(--background-color);
   color: var(--text-color);
-}
 
-#root {
-  display: flex;
+  font-family: Roboto, sans-serif;
+  font-size: 10pt;
 }

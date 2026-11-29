@@ -9,6 +9,7 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { Tooltip } from "../Components/Tooltip";
 import { MyDetails } from "../Components/MyDetails";
 import { useDetectChange } from "@/hooks/useDetectChange";
+import { Col, Hug } from "@/frontend/layout/Core";
 
 type PanelProps = {
   items: ExpandablePanelItemState[],
@@ -26,31 +27,35 @@ export const Panel = memo(function Panel({items, setItems, globalProps}: PanelPr
     }
   };
   const setters = useMemo(() => items.map((_, i) => makePartialArraySetter(setItems, i)), [items]);
-  return <div style={{display: 'flex', flexDirection: 'column', flexGrow: 1, justifyContent: 'space-between'}}>
-    <div style={{display: 'flex', flexGrow: 1, flexDirection: 'column'}}>
-      {items.map((item, i) => {
-        return <ExpandablePanelItem
-          key={item.type} // <-- every panel type can only occur once in each panel
-          state={item}
-          setState={setters[i]}
-          globalProps={globalProps}
-          extraButtons={<div>
-            {/* @ts-ignore */}
-            <MoveUpDown i={i} ls={items} setter={setItems}/>
-            <button onClick={() => {setItems(items => items.toSpliced(i, 1))}}>
-              <CloseIcon fontSize="small"/>
-            </button>
-          </div>}
-          />;
-      })}
-    </div>
+  return <Col style={{justifyContent: 'space-between'}}>
+    <Hug>
+      <Col>
+        {items.map((item, i) => {
+          return <ExpandablePanelItem
+            key={item.type} // <-- every panel type can only occur once in each panel
+            state={item}
+            setState={setters[i]}
+            globalProps={globalProps}
+            extraButtons={<Hug>
+              {/* @ts-ignore */}
+              <MoveUpDown i={i} ls={items} setter={setItems}/>
+              <button onClick={() => {setItems(items => items.toSpliced(i, 1))}}>
+                <CloseIcon fontSize="small"/>
+              </button>
+            </Hug>}
+            />;
+        })}
+      </Col>
+    </Hug>
+    <Hug>
     <select value={0} onChange={e => onAddPanel(e.target.value)}>
       <option key={'add-panel...'} value={0} disabled>add panel...</option>
       {panelTypes
         .filter(t => !items.some(item => item.type === t))
         .map(t => <option value={t} key={t}>{t}</option>)}
     </select>
-  </div>;
+    </Hug>
+  </Col>;
 });
 
 type ExpandablePanelItemProps = WithSetters<{

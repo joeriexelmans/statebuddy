@@ -3,11 +3,11 @@ import { ButtonHTMLAttributes, useEffect, useRef, useState } from "react";
 import styles from "./DoubleClickButton.module.css";
 import { Tooltip } from "./Tooltip";
 
-export function DoubleClickButton({children, onDoubleClick, align, tooltip, fullWidth, above, ...rest}: {align?: "center" | "left" | "right", tooltip: string, fullWidth?: boolean, above?: boolean} & ButtonHTMLAttributes<HTMLButtonElement>) {
+export function DoubleClickButton({children, onDoubleClick, align, tooltip, above, ...rest}: {align?: "center" | "left" | "right", tooltip: string, above?: boolean} & ButtonHTMLAttributes<HTMLButtonElement>) {
   const [clickedOnce, setClickedOnce] = useState(false);
 
   if (clickedOnce) {
-    return <Tooltip tooltip="click again to confirm" align={align} showWhen="always" fullWidth={fullWidth} above={above}>
+    return <Tooltip tooltip="click again to confirm" align={align} showWhen="always" above={above}>
       <button
         {...rest}
         className={styles.alert}
@@ -22,7 +22,7 @@ export function DoubleClickButton({children, onDoubleClick, align, tooltip, full
     </Tooltip>;
   }
   else {
-    return <Tooltip tooltip={tooltip} align={align} fullWidth={fullWidth} above={above}>
+    return <Tooltip tooltip={tooltip} align={align} above={above}>
       <button
         {...rest}
         onClick={() => setClickedOnce(true)}
