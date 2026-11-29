@@ -1,29 +1,10 @@
-/* https://www.joshwcomeau.com/css/custom-css-reset/ */
-
-
-/* 1. Use a more-intuitive box-sizing model */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-/* 2. Remove default margin */
-* {
-  margin: 0;
-}
-
-/* 3. Enable keyword animations */
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    interpolate-size: allow-keywords;
-  }
-}
-
 body {
-  color-scheme: light dark;
+  margin: 0;
 
   --background-color: light-dark(white, rgb(31, 33, 36));
   --text-color: light-dark(black, white);
 
+  color-scheme: light dark;
   background-color: var(--background-color);
   color: var(--text-color);
 

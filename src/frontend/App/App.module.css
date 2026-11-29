@@ -1,23 +1,17 @@
 .App {
-  color-scheme: light dark;
-
   --warning-bg-color: light-dark(#ffd666, #756200);
-
   --error-color: light-dark(rgb(204, 0, 0), rgb(255, 82, 82));
   --error-bg-color: light-dark(lightpink, rgb(75, 0, 0));
   --error-hover-bg-color: light-dark(rgb(102, 0, 0), rgb(238, 153, 153));
   --light-accent-color: light-dark(#1b45ff52, rgba(28, 71, 100, 0.377));
   --accent-border-color: light-dark(rgb(69, 48, 255), rgb(64, 185, 255));
   --accent-opaque-color: light-dark(#bbc0f8, #325668);
-
   --statusbar-bg-color: light-dark(rgb(225, 229, 235), rgb(48, 48, 68));
   --statusbar-fg-color: light-dark(rgb(0, 0, 0), white);
   --statusbar-error-bg-color: light-dark(rgb(163, 0, 0), rgb(255, 82, 82));
   --statusbar-error-fg-color: light-dark(white, black);
-
   --tooltip-bg-color: light-dark(rgb(107, 107, 167), #305b73);
   --tooltip-fg-color: light-dark(white, white);
-
   --separator-color: light-dark(lightgrey, rgb(58, 58, 58));
   --inactive-bg-color: light-dark(#f7f7f7, rgb(29, 29, 29));
   --inactive-fg-color: light-dark(grey, rgb(165, 165, 165));
@@ -38,16 +32,13 @@
   --firing-transition-color: light-dark(rgb(217, 167, 236), rgb(255, 202, 244));
   --associated-color: light-dark(rgb(72, 160, 0), rgb(186, 245, 119));
   --greeter-bg-color: light-dark(rgb(255, 249, 235), rgb(24, 40, 70));
-  /* --bottom-panel-bg-color: light-dark(rgb(219, 219, 219), rgb(31, 33, 36)); */
   --summary-hover-bg-color: light-dark(#eee, #2e2f35);
   --internal-event-bg-color: light-dark(rgb(255, 218, 252), rgb(139, 66, 134));
   --input-event-bg-color: light-dark(rgb(224, 247, 209), rgb(103, 123, 89));
   --input-event-hover-bg-color: light-dark(rgb(195, 224, 176), rgb(101, 120, 87));
   --input-event-active-bg-color: light-dark(rgb(176, 204, 158), rgb(77, 117, 53));
   --output-event-bg-color: light-dark(rgb(230, 249, 255), rgb(79, 115, 140));
-  
   --foundtext-color: rgb(255, 0, 255);
-
   --plot-color-0: light-dark(darkblue, lightblue);
   --plot-color-1: light-dark(darkgreen, lightgreen);
   --plot-color-2: light-dark(darkred, red);
@@ -55,13 +46,18 @@
   --plot-color-4: light-dark(rgb(222, 224, 74), yellow);
   --plot-color-5: light-dark(magenta, pink);
 
-  background-color: var(--background-color);
-  color: var(--text-color);
-
   --tooltip-arrow-size: 6px;
-
   --button-roundedness: 6px;
 }
+
+.App *, .App *::before, .App *::after {
+  box-sizing: border-box;
+}
+
+.App * {
+  margin: 0;
+}
+
 
 .App a {
   color: inherit;
