@@ -48,19 +48,31 @@
 
   --tooltip-arrow-size: 6px;
   --button-roundedness: 6px;
+
+  line-height: 1.5;
 }
 
 .App *, .App *::before, .App *::after {
   box-sizing: border-box;
 }
 
+/* Inherit fonts for form controls */
+.App input, .App button, .App textarea, .App select {
+  font: inherit;
+}
+
 .App * {
   margin: 0;
 }
 
-
 .App a {
   color: inherit;
+}
+
+.App button svg,
+.App label svg {
+  /* SVGs in buttons and labels are typically icons and we want to center those vertically */
+  vertical-align: middle;
 }
 
 .App input, .App textarea {

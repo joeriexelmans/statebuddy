@@ -7,9 +7,9 @@
 
 import { createRoot } from "react-dom/client";
 import { ErrorBoundary } from "react-error-boundary";
-import { CrashScreen } from "./App/CrashScreen";
-import { SpyingApp } from "./App/SpyingApp";
-import { NonSpyingApp } from "./App/NonSpyingApp";
+import { CrashScreen } from "../App/CrashScreen";
+import { SpyingApp } from "../App/SpyingApp";
+import { NonSpyingApp } from "../App/NonSpyingApp";
 
 const searchParams = new URLSearchParams(window.location.search);
 

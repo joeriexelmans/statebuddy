@@ -1,3 +1,13 @@
+html {
+  height: 100dvh;
+  font-family: Roboto, sans-serif;
+  font-size: 10pt;
+}
+
+body, #root {
+  height: 100%;
+}
+
 body {
   margin: 0;
 
@@ -7,58 +17,8 @@ body {
   color-scheme: light dark;
   background-color: var(--background-color);
   color: var(--text-color);
-
-  /* 4. Add accessible line-height */
-  line-height: 1.5;
-  /* 5. Improve text rendering */
-  -webkit-font-smoothing: antialiased;
-}
-
-/* 6. Improve media defaults */
-img, picture, video, canvas, svg {
-  display: block;
-}
-
-/* 7. Inherit fonts for form controls */
-input, button, textarea, select {
-  font: inherit;
-}
-
-/* 8. Avoid text overflows */
-p, h1, h2, h3, h4, h5, h6 {
-  overflow-wrap: break-word;
-}
-
-/* 9. Improve line wrapping */
-p {
-  text-wrap: pretty;
-}
-h1, h2, h3, h4, h5, h6 {
-  text-wrap: balance;
-}
-
-/*
-  10. Create a root stacking context
-*/
-#root, #__next {
-  isolation: isolate;
-}
-
-html {
-  font-family: Roboto, sans-serif;
-  font-size: 10pt;
-}
-
-html, body, #root {
-  height: 100vh;
 }
 
 #root {
   display: flex;
-}
-
-button svg,
-label  svg {
-  /* SVGs in buttons and labels are typically icons and we want to center those vertically */
-  vertical-align: middle;
 }
