@@ -11,7 +11,7 @@ import sndRunning from "./running.wav";
 import { RuntimeConfiguration } from "@/languages/statecharts/interpreter/runtime_types";
 import { memo, useEffect } from "react";
 
-import "./Microwave.css";
+import styles from "./Microwave.module.css";
 import { useAudioContext } from "../../../../hooks/useAudioContext";
 import { makeStatechartPlant, PlantRenderProps, StatechartPlantSpec } from "../Plant";
 import { computeTopology } from "@/languages/statecharts/parser/detect_topology";
@@ -94,19 +94,19 @@ export const Microwave = memo(function Microwave({state: {bellRinging, magnetron
       {/* @ts-ignore */}
       <image xlinkHref={imgs[doorOpen][magnetronRunning]} width={520} height={348}/>
 
-      <rect className="microwaveButtonHelper" x={START_X0} y={START_Y0} width={BUTTON_WIDTH} height={BUTTON_HEIGHT} 
+      <rect className={styles.microwaveButtonHelper} x={START_X0} y={START_Y0} width={BUTTON_WIDTH} height={BUTTON_HEIGHT} 
         onMouseDown={() => raiseUIEvent({name: "startButton", param: true})}
         onMouseUp={() => raiseUIEvent({name: "startButton", param: false})}
       />
-      <rect className="microwaveButtonHelper" x={STOP_X0} y={STOP_Y0} width={BUTTON_WIDTH} height={BUTTON_HEIGHT} 
+      <rect className={styles.microwaveButtonHelper} x={STOP_X0} y={STOP_Y0} width={BUTTON_WIDTH} height={BUTTON_HEIGHT} 
         onMouseDown={() => raiseUIEvent({name: "stopButton", param: true})}
         onMouseUp={() => raiseUIEvent({name: "stopButton", param: false})}
       />
-      <rect className="microwaveButtonHelper" x={INCTIME_X0} y={INCTIME_Y0} width={BUTTON_WIDTH} height={BUTTON_HEIGHT} 
+      <rect className={styles.microwaveButtonHelper} x={INCTIME_X0} y={INCTIME_Y0} width={BUTTON_WIDTH} height={BUTTON_HEIGHT} 
         onMouseDown={() => raiseUIEvent({name: "incTimeButton", param: true})}
         onMouseUp={() => raiseUIEvent({name: "incTimeButton", param: false})}
       />
-      <rect className="microwaveDoorHelper"
+      <rect className={styles.microwaveDoorHelper}
         x={DOOR_X0} y={DOOR_Y0} width={DOOR_WIDTH} height={DOOR_HEIGHT}
         onMouseDown={() => raiseUIEvent({name: "doorMouseButton", param: true})}
         onMouseUp={() => raiseUIEvent({name: "doorMouseButton", param: false})}
