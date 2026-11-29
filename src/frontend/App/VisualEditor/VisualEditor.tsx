@@ -1,5 +1,3 @@
-import "./VisualEditor.css";
-
 import { Dispatch, memo, SetStateAction, useContext, useEffect } from "react";
 
 import { arraysEqual, mapsEqual, objectsEqual, setsEqual } from "@/util/is_equal";
@@ -15,7 +13,6 @@ import { HistorySVG } from "./HistorySVG";
 import { RountangleSVG } from "./RountangleSVG";
 import { Selecting } from "./Selection";
 import { TextSVG } from "./TextSVG";
-import "./VisualEditor.css";
 import styles from "./VisualEditor.module.css";
 import { Selection, VisualEditorState } from "./VisualEditor.state";
 import { DebugContext } from "./context/DebugContext";
