@@ -6,7 +6,7 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 
 import { DoubleClickButton } from "@/frontend/App/Components/DoubleClickButton";
-import { Toolbar } from "@/frontend/App/TopPanel/Toolbar";
+import { Toolbar } from "@/frontend/App/Components/Toolbar";
 import { DeclaredInput } from "@/frontend/App/migrations/v4_types";
 import { evalExpr } from "@/languages/actionlang/interpreter";
 import { RaisedEvent } from "@/languages/devs/devs_types";

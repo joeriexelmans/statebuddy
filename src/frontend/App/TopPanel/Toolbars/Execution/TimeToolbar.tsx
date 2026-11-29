@@ -3,7 +3,7 @@ import AccessAlarmIcon from '@mui/icons-material/AccessAlarm';
 import SkipNextIcon from '@mui/icons-material/SkipNext';
 import { Tooltip } from "@/frontend/App/Components/Tooltip";
 import { formatTime } from "@/util/format_time";
-import { Toolbar } from "../../Toolbar";
+import { Toolbar } from "../../../Components/Toolbar";
 import { RunPauseButtons } from "./RunPauseButtons";
 import { SpeedControl } from "./SpeedControl";
 import { InteractiveExecutionState } from "@/frontend/App/migrations/v2_types";

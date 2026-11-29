@@ -1,6 +1,6 @@
 import { HTMLAttributes, PropsWithChildren, ReactNode, useState } from "react";
 
-import "./Tooltip.css";
+import classes from "./Tooltip.module.css";
 
 export type TooltipProps = {
   tooltip?: string | ReactNode,
@@ -13,19 +13,27 @@ export type TooltipProps = {
 
 export function Tooltip({tooltip, children, align, fullWidth, error, above, showWhen, style}: PropsWithChildren<TooltipProps> & HTMLAttributes<Element>) {
   const [hidden, setHidden] = useState(false);
-  return <span className={"tooltipOuter "
-                            + (align !== undefined ? align : "")
-                            + (fullWidth ? " fullWidth" : "")
-                            + (error ? " error" : "")
-                            + (above ? " above" : "")
-                            + (showWhen === undefined ? " onhover" : " on"+showWhen)}
+  return <span className={[
+    classes.tooltipOuter,
+    ...[align !== undefined ? [classes[align]] : []],
+    ...[fullWidth ? [classes.fullWidth] : []],
+    ...[error ? [classes.error] : []],
+    ...[above ? [classes.above] : []],
+    ...[showWhen === undefined ? [classes.onhover] : [classes['on'+showWhen]]],
+  ].join(' ')}
+
+                            // + (align !== undefined ? align : "")
+                            // + (fullWidth ? " fullWidth" : "")
+                            // + (error ? " error" : "")
+                            // + (above ? " above" : "")
+                            // + (showWhen === undefined ? " onhover" : " on"+showWhen)}
                 style={style}
                 onMouseEnter={() => setHidden(false)}
               >
     {children}
-    {!hidden && tooltip && <div className="blurOnHover" onClick={() => setHidden(true)}>
-      <div className={"tooltipArrow"}/>
-      <div className={"tooltipInner"}>
+    {!hidden && tooltip && <div className={classes.blurOnHover} onClick={() => setHidden(true)}>
+      <div className={classes.tooltipArrow}/>
+      <div className={classes.tooltipInner}>
         {tooltip}
       </div>
     </div>}

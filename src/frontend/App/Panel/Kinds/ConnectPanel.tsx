@@ -19,7 +19,7 @@ import { DeepSetter } from "../../../util/partial_setter";
 import { PlantsState } from "../../migrations/v1_types";
 import { statebuddyPlants } from "../../plants";
 import { TwoStateButton } from "@/frontend/App/Components/TwoStateButton";
-import { Toolbar } from "@/frontend/App/TopPanel/Toolbar";
+import { Toolbar } from "@/frontend/App/Components/Toolbar";
 import { DeclaredInput } from "@/frontend/App/migrations/v4_types";
 
 type ConnectProps = {

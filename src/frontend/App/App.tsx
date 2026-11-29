@@ -46,7 +46,7 @@ import { DESKTOP_MIN_WIDTH, MOBILE_TRACE_MIN_HEIGHT } from "./parameters";
 import { prepareTraces } from "./SideBar/prepare_trace";
 import { TimeMode } from "./time";
 import { KeyInfoHidden } from "./TopPanel/KeyInfo";
-import { Toolbar } from "./TopPanel/Toolbar";
+import { Toolbar } from "./Components/Toolbar";
 import { InitClear } from "./TopPanel/Toolbars/Execution/ExecutionToolbar";
 import { TimeToolbar } from "./TopPanel/Toolbars/Execution/TimeToolbar";
 import { ZoomButtons } from "./TopPanel/Toolbars/Mode/ZoomButtons";

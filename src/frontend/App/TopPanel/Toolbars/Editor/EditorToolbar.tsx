@@ -2,7 +2,7 @@ import { memo, useCallback } from "react";
 import { UndoCallbacks } from "../../../../../hooks/useUndo";
 import { rotateSelection } from "../../../VisualEditor/transformations/rotate";
 import { VisualEditorState } from "../../../VisualEditor/VisualEditor.state";
-import { Toolbar } from "../../Toolbar";
+import { Toolbar } from "../../../Components/Toolbar";
 import { CopyPasteButtons, PasteCallback } from "./CopyPasteButtons";
 import { RotateButtons } from "./RotateButtons";
 import { UndoRedoButtons } from "./UndoRedoButtons";

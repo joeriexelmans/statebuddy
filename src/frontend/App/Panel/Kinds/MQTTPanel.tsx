@@ -22,7 +22,7 @@ import { Tooltip } from "../../Components/Tooltip";
 import { TwoStateButton } from "../../Components/TwoStateButton";
 import { DeepSetter, makePartialArraySetter, WithSetters, makeAllSetters, makePartialSetter } from "../../../util/partial_setter";
 import { MQTTTopicConfig, Event2MQTTMapping, MQTTState } from "../../migrations/v1_types";
-import { Toolbar } from "../../TopPanel/Toolbar";
+import { Toolbar } from "../../Components/Toolbar";
 import { RaisedEvent } from "@/languages/devs/devs_types";
 import { EventTrigger } from "@/languages/statecharts/text/abstract_syntax";
 import { SimulatorStuff } from "@/frontend/hooks/useInteractiveSimulator";

@@ -8,7 +8,7 @@ import ClearIcon from '@mui/icons-material/Clear';
 
 import { TimeMode } from '@/frontend/App/time';
 import { KeyInfoVisible, KeyInfoHidden } from '../../KeyInfo';
-import { Toolbar } from '../../Toolbar';
+import { Toolbar } from '../../../Components/Toolbar';
 import { InteractiveExecutionState } from '@/frontend/App/migrations/v2_types';
 import { DeepSetter } from '@/frontend/util/partial_setter';
 import { TimeToolbar } from './TimeToolbar';

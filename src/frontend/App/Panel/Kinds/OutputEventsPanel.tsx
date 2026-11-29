@@ -5,7 +5,7 @@ import PushPinIcon from '@mui/icons-material/PushPin';
 import { Tooltip } from "../../Components/Tooltip";
 import { WithSetters } from "../../../util/partial_setter";
 import { TwoStateButton } from "@/frontend/App/Components/TwoStateButton";
-import { Toolbar } from "@/frontend/App/TopPanel/Toolbar";
+import { Toolbar } from "@/frontend/App/Components/Toolbar";
 import { EventTrigger } from "@/languages/statecharts/text/abstract_syntax";
 
 

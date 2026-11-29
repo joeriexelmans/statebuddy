@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Toolbar } from "../../Toolbar";
+import { Toolbar } from "../../../Components/Toolbar";
 import { ToolSelect } from "./ToolSelect";
 import { ToggleView } from "./ToggleView";
 import { ZoomButtons } from "./ZoomButtons";

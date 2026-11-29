@@ -4,7 +4,7 @@ import { memo } from "react";
 import { useToggle } from "../../../../../hooks/useToggle";
 import { Tooltip } from "../../../Components/Tooltip";
 import { TwoStateButton } from "../../../Components/TwoStateButton";
-import { Toolbar } from "../../Toolbar";
+import { Toolbar } from "../../../Components/Toolbar";
 import { VisibilityState } from "../../../migrations/v2_types";
 import { DeepSetter } from '../../../../util/partial_setter';
 

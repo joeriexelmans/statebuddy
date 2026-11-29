@@ -9,7 +9,7 @@ import { AbstractSyntax } from "@/languages/statecharts/abstract_syntax";
 
 import appStyles from "../App.module.css";
 import { WithSetters } from "../../util/partial_setter";
-import { Toolbar } from "../TopPanel/Toolbar";
+import { Toolbar } from "../Components/Toolbar";
 import { MtlWorkerPoolState } from "@/frontend/hooks/useMtlWorkerPool";
 import { Selection } from "../VisualEditor/VisualEditor.state";
 import { MyDetails } from "../Components/MyDetails";

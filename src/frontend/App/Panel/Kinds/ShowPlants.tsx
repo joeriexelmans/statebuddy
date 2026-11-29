@@ -10,7 +10,7 @@ import { PlantsState } from "../../migrations/v1_types";
 import { Plant } from "../../Plant/Plant";
 import { statebuddyPlants, UniversalPlantState } from "../../plants";
 import { RaisedEvent } from "@/languages/devs/devs_types";
-import { Toolbar } from "@/frontend/App/TopPanel/Toolbar";
+import { Toolbar } from "@/frontend/App/Components/Toolbar";
 import { CoupledState } from "@/frontend/hooks/useInteractiveSimulator";
 import { prefixCoupledInputEvent } from "@/frontend/hooks/useCoupledExecution";
 

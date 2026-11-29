@@ -15,7 +15,7 @@ import { Tooltip } from "../Components/Tooltip";
 import { TwoStateButton } from "../Components/TwoStateButton";
 import { VisualEditorState } from "../VisualEditor/VisualEditor.state";
 import { KeyInfoHidden, KeyInfoVisible } from "./KeyInfo";
-import { Toolbar } from './Toolbar';
+import { Toolbar } from '../Components/Toolbar';
 import { PasteCallback } from "./Toolbars/Editor/CopyPasteButtons";
 import { EditorToolbar } from "./Toolbars/Editor/EditorToolbar";
 import { ExecutionToolbar } from "./Toolbars/Execution/ExecutionToolbar";
