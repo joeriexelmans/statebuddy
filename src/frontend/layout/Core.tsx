@@ -21,20 +21,20 @@ function expandWrap(wrap: WrapType) {
   return wrap === true ? "wrap" : wrap === false ? undefined : wrap;
 }
 
-export function Row({children, wrap, style, ref, ...rest}: StackProps) {
+export function Row({children, className, wrap, style, ref, ...rest}: StackProps) {
   return <div
     ref={ref}
-    className={classes.row}
+    className={classes.row + ' ' + className}
     style={{flexWrap: expandWrap(wrap), ...style, }}
     {...rest}
   >
     {children}
   </div>
 }
-export function Col({children, wrap, style, ref, ...rest}: StackProps) {
+export function Col({children, className, wrap, style, ref, ...rest}: StackProps) {
   return <div
     ref={ref}
-    className={classes.col}
+    className={classes.col + ' ' + className}
     style={{flexWrap: expandWrap(wrap), ...style, }}
     {...rest}
   >
@@ -58,30 +58,30 @@ type SizedProps =  {
   h?: CSSProperties['height'],
 } & CoreProps;
 
-export function SizeHint({w, h, children, style, ref, ...rest}: SizedProps) {
+export function SizeHint({w, h, children, className, style, ref, ...rest}: SizedProps) {
   return <div
     ref={ref}
-    className={classes.sizeHint}
+    className={classes.sizeHint + ' ' + className}
     style={{width: w, height: h, ...style, }}
     {...rest}
   >
     {children}
   </div>
 }
-export function Confine({w, h, children, style, ref, ...rest}: SizedProps) {
+export function Confine({w, h, children, className, style, ref, ...rest}: SizedProps) {
   return <div
     ref={ref}
-    className={classes.confine}
+    className={classes.confine + ' ' + className}
     style={{ maxWidth: w, maxHeight: h, ...style, }}
     {...rest}
   >
     {children}
   </div>
 }
-export function Occupy({w, h, children, style, ref, ...rest}: SizedProps) {
+export function Occupy({w, h, children, className, style, ref, ...rest}: SizedProps) {
   return <div
     ref={ref}
-    className={classes.occupy}
+    className={classes.occupy + ' ' + className}
     style={{minWidth: w, minHeight: h, ...style}}
     {...rest}
   >
@@ -89,39 +89,39 @@ export function Occupy({w, h, children, style, ref, ...rest}: SizedProps) {
   </div>
 }
 
-export function Hug({children, ref, ...rest}: CoreProps) {
+export function Hug({children, className, ref, ...rest}: CoreProps) {
   return <div
     ref={ref}
-    className={classes.hug}
+    className={classes.hug + ' ' + className}
     {...rest}
   >
     {children}
   </div>
 }
 
-export function HoldFirm({children, ref, ...rest}: CoreProps) {
+export function HoldFirm({children, className, ref, ...rest}: CoreProps) {
   return <div
     ref={ref}
-    className={classes.holdfirm}
+    className={classes.holdfirm + ' ' + className}
     {...rest}
   >
     {children}
   </div>
 }
 
-export function Viewport({children, ref, ...rest}: CoreProps) {
+export function Viewport({children, className, ref, ...rest}: CoreProps) {
   return <div
     ref={ref}
-    className={classes.viewport}
+    className={classes.viewport + ' ' + className}
     {...rest}
   >
     {children}
   </div>
 }
-export function ViewportInline({children, ref, ...rest}: CoreProps) {
+export function ViewportInline({children, className, ref, ...rest}: CoreProps) {
   return <div
     ref={ref}
-    className={classes.viewport + ' ' + classes.inline}
+    className={classes.viewport + ' ' + classes.inline + ' ' + className}
     {...rest}
   >
     {children}
