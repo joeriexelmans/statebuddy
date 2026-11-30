@@ -15,11 +15,12 @@ import { Tooltip } from "../Components/Tooltip";
 import { TwoStateButton } from "../Components/TwoStateButton";
 import { VisualEditorState } from "../VisualEditor/VisualEditor.state";
 import { KeyInfoHidden, KeyInfoVisible } from "./KeyInfo";
-import { Toolbar } from '../Components/Toolbar';
+import { ButtonGroup, Toolbar } from '../Components/Toolbar';
 import { PasteCallback } from "./Toolbars/Editor/CopyPasteButtons";
 import { EditorToolbar } from "./Toolbars/Editor/EditorToolbar";
 import { ExecutionToolbar } from "./Toolbars/Execution/ExecutionToolbar";
 import { ModeToolbar } from "./Toolbars/Mode/ModeToolbar";
+import { Hug } from "@/frontend/layout/Core";
 
 export type TopPanelProps = {
   appState: AppState,
@@ -46,8 +47,6 @@ export type TopPanelProps = {
 
 const ShortcutShowKeys = <kbd>~</kbd>;
 const ShortcutExport = <><kbd>Ctrl</kbd>+<kbd>S</kbd></>;
-
-const toolbarGap = {columnGap: '1em'};
 
 export const TopPanel = memo(function TopPanel(props: TopPanelProps) {
   const {trial, displayTime, refreshDisplayTime, paste, simulator, appState, setAppState, onAboutStateBuddy, onSave, historyCallbacks,
@@ -77,78 +76,80 @@ export const TopPanel = memo(function TopPanel(props: TopPanelProps) {
 
   const KeyInfo = showKeys ? KeyInfoVisible : KeyInfoHidden;
 
-  return <Toolbar style={toolbarGap}>
-    {/* shortcuts / about */}
+  return (
     <Toolbar>
-      <Tooltip tooltip={updateAvailable ? `${trial.appName} update available!
-Refresh the page to get the latest version.` : `about ${trial.appName}`} align="left" showWhen={updateAvailable ? "always" : "hover"}>
-        <button onClick={onAboutStateBuddy}
-          style={{verticalAlign: 'bottom'}}>
-          <InfoOutlineIcon fontSize='small'/>
-        </button>
-      </Tooltip>
-      <Tooltip tooltip="open cheat sheet" align='left'>
-        <button onClick={() => {
-          window.open(`https://deemz.org/git/research/statebuddy/src/commit/${gitRev}/docs/cheat_sheet.md`, '_blank');
-        }}>
-          <HelpOutlineIcon fontSize='small'/>
-        </button>
-      </Tooltip>
-      <KeyInfo keyInfo={ShortcutShowKeys}>
-        <Tooltip tooltip="show/hide keyboard shortcuts" align="left">
-        <TwoStateButton active={showKeys} onClick={toggleKeys}><KeyboardIcon fontSize="small"/></TwoStateButton>
-        </Tooltip>
-      </KeyInfo>
+        {/* shortcuts / about */}
+        <ButtonGroup>
+          <Tooltip tooltip={updateAvailable ? `${trial.appName} update available!
+    Refresh the page to get the latest version.` : `about ${trial.appName}`} align="left" showWhen={updateAvailable ? "always" : "hover"}>
+            <button onClick={onAboutStateBuddy}
+              style={{verticalAlign: 'bottom'}}>
+              <InfoOutlineIcon fontSize='small'/>
+            </button>
+          </Tooltip>
+          <Tooltip tooltip="open cheat sheet" align='left'>
+            <button onClick={() => {
+              window.open(`https://deemz.org/git/research/statebuddy/src/commit/${gitRev}/docs/cheat_sheet.md`, '_blank');
+            }}>
+              <HelpOutlineIcon fontSize='small'/>
+            </button>
+          </Tooltip>
+          <KeyInfo keyInfo={ShortcutShowKeys}>
+            <Tooltip tooltip="show/hide keyboard shortcuts" align="left">
+            <TwoStateButton active={showKeys} onClick={toggleKeys}><KeyboardIcon fontSize="small"/></TwoStateButton>
+            </Tooltip>
+          </KeyInfo>
+        </ButtonGroup>
+
+        <ButtonGroup>
+          {/* <KeyInfo keyInfo={<><kbd>Ctrl</kbd>+<kbd>O</kbd></>}>
+            <Tooltip tooltip='import file(s)...'>
+              <button onClick={() => onOpen(modelName)}>
+                <UploadFileIcon fontSize='small'/>
+              </button>
+            </Tooltip>
+          </KeyInfo> */}
+          <Tooltip tooltip={`model name`} align='left'>
+            <input
+              type="text"
+              placeholder='model name'
+              value={modelName}
+              style={{width:Math.max(modelName.length*6.5, 100)}}
+              onChange={e => setAppState.setView.setTopPanel.setModelName(e.target.value)}
+              className={styles.description}
+              />
+          </Tooltip>
+          {/* <KeyInfo keyInfo={ShortcutExport}>
+            <Tooltip tooltip='export as JSON'>
+              <button onClick={() => onSave(modelName)}>
+                <SaveAltIcon fontSize='small'/>
+              </button>
+            </Tooltip>
+          </KeyInfo> */}
+        </ButtonGroup>
+
+        <EditorToolbar
+          KeyInfo={KeyInfo}
+          syntax={appState.syntax}
+          historyCallbacks={historyCallbacks}
+          paste={paste}
+        />
+
+        <ModeToolbar
+          KeyInfo={KeyInfo}
+          view={appState.view}
+          setView={setAppState.setView}
+        />
+
+        {/* execution */}
+        <ExecutionToolbar
+          interactive={appState.execution.interactive}
+          setInteractive={setAppState.setExecution.setInteractive}
+          simulator={simulator}
+          showKeys={showKeys}
+          displayTime={displayTime}
+          refreshDisplayTime={refreshDisplayTime}
+        />
     </Toolbar>
-
-    <Toolbar>
-      {/* <KeyInfo keyInfo={<><kbd>Ctrl</kbd>+<kbd>O</kbd></>}>
-        <Tooltip tooltip='import file(s)...'>
-          <button onClick={() => onOpen(modelName)}>
-            <UploadFileIcon fontSize='small'/>
-          </button>
-        </Tooltip>
-      </KeyInfo> */}
-      <Tooltip tooltip={`model name`} align='left'>
-        <input
-          type="text"
-          placeholder='model name'
-          value={modelName}
-          style={{width:Math.max(modelName.length*6.5, 100)}}
-          onChange={e => setAppState.setView.setTopPanel.setModelName(e.target.value)}
-          className={styles.description}
-          />
-      </Tooltip>
-      {/* <KeyInfo keyInfo={ShortcutExport}>
-        <Tooltip tooltip='export as JSON'>
-          <button onClick={() => onSave(modelName)}>
-            <SaveAltIcon fontSize='small'/>
-          </button>
-        </Tooltip>
-      </KeyInfo> */}
-    </Toolbar>
-
-    <EditorToolbar
-      KeyInfo={KeyInfo}
-      syntax={appState.syntax}
-      historyCallbacks={historyCallbacks}
-      paste={paste}
-    />
-
-    <ModeToolbar
-      KeyInfo={KeyInfo}
-      view={appState.view}
-      setView={setAppState.setView}
-    />
-
-    {/* execution */}
-    <ExecutionToolbar
-      interactive={appState.execution.interactive}
-      setInteractive={setAppState.setExecution.setInteractive}
-      simulator={simulator}
-      showKeys={showKeys}
-      displayTime={displayTime}
-      refreshDisplayTime={refreshDisplayTime}
-    />
-  </Toolbar>;
+  );
 });

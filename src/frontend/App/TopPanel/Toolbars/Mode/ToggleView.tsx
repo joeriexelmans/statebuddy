@@ -15,7 +15,7 @@ type ToggleViewProps = {
 }
 
 export const ToggleView = memo(function ToggleView({KeyInfo, visibility, setVisibility}: ToggleViewProps) {
-  return <Toolbar>
+  return <>
     <KeyInfo keyInfo={<><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></>}>
       <Tooltip tooltip="find & replace ...">
         <TwoStateButton
@@ -34,5 +34,5 @@ export const ToggleView = memo(function ToggleView({KeyInfo, visibility, setVisi
         <BugReportIcon fontSize="small"/>
       </TwoStateButton>
     </Tooltip>
-  </Toolbar>;
+  </>;
 });

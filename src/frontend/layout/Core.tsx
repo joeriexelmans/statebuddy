@@ -9,7 +9,7 @@ type CoreProps = PropsWithChildren<HTMLAttributes<HTMLDivElement>> & {
 // To use LayoutBuddy, you must wrap your DOM tree in LayoutBuddy.
 // The reason is that I don't like "global CSS" (or anything global, for that matter).
 export function LayoutBuddy({children, className, ...rest}: CoreProps) {
-  return <div className={classes.layoutBuddy + ' ' + className} {...rest}>
+  return <div className={classes.layoutBuddy + ' ' + (className||'')} {...rest}>
     {children}
   </div>
 }
@@ -24,7 +24,7 @@ function expandWrap(wrap: WrapType) {
 export function Row({children, className, wrap, style, ref, ...rest}: StackProps) {
   return <div
     ref={ref}
-    className={classes.row + ' ' + className}
+    className={classes.row + ' ' + (className||'')}
     style={{flexWrap: expandWrap(wrap), ...style, }}
     {...rest}
   >
@@ -34,7 +34,7 @@ export function Row({children, className, wrap, style, ref, ...rest}: StackProps
 export function Col({children, className, wrap, style, ref, ...rest}: StackProps) {
   return <div
     ref={ref}
-    className={classes.col + ' ' + className}
+    className={classes.col + ' ' + (className||'')}
     style={{flexWrap: expandWrap(wrap), ...style, }}
     {...rest}
   >
@@ -61,7 +61,7 @@ type SizedProps =  {
 export function SizeHint({w, h, children, className, style, ref, ...rest}: SizedProps) {
   return <div
     ref={ref}
-    className={classes.sizeHint + ' ' + className}
+    className={classes.sizeHint + ' ' + (className||'')}
     style={{width: w, height: h, ...style, }}
     {...rest}
   >
@@ -71,7 +71,7 @@ export function SizeHint({w, h, children, className, style, ref, ...rest}: Sized
 export function Confine({w, h, children, className, style, ref, ...rest}: SizedProps) {
   return <div
     ref={ref}
-    className={classes.confine + ' ' + className}
+    className={classes.confine + ' ' + (className||'')}
     style={{ maxWidth: w, maxHeight: h, ...style, }}
     {...rest}
   >
@@ -81,7 +81,7 @@ export function Confine({w, h, children, className, style, ref, ...rest}: SizedP
 export function Occupy({w, h, children, className, style, ref, ...rest}: SizedProps) {
   return <div
     ref={ref}
-    className={classes.occupy + ' ' + className}
+    className={classes.occupy + ' ' + (className||'')}
     style={{minWidth: w, minHeight: h, ...style}}
     {...rest}
   >
@@ -92,7 +92,7 @@ export function Occupy({w, h, children, className, style, ref, ...rest}: SizedPr
 export function Hug({children, className, ref, ...rest}: CoreProps) {
   return <div
     ref={ref}
-    className={classes.hug + ' ' + className}
+    className={classes.hug + ' ' + (className||'')}
     {...rest}
   >
     {children}
@@ -102,7 +102,7 @@ export function Hug({children, className, ref, ...rest}: CoreProps) {
 export function HoldFirm({children, className, ref, ...rest}: CoreProps) {
   return <div
     ref={ref}
-    className={classes.holdfirm + ' ' + className}
+    className={classes.holdfirm + ' ' + (className||'')}
     {...rest}
   >
     {children}
@@ -112,7 +112,7 @@ export function HoldFirm({children, className, ref, ...rest}: CoreProps) {
 export function Viewport({children, className, ref, ...rest}: CoreProps) {
   return <div
     ref={ref}
-    className={classes.viewport + ' ' + className}
+    className={classes.viewport + ' ' + (className||'')}
     {...rest}
   >
     {children}
@@ -121,7 +121,7 @@ export function Viewport({children, className, ref, ...rest}: CoreProps) {
 export function ViewportInline({children, className, ref, ...rest}: CoreProps) {
   return <div
     ref={ref}
-    className={classes.viewport + ' ' + classes.inline + ' ' + className}
+    className={classes.viewport + ' ' + classes.inline + ' ' + (className||'')}
     {...rest}
   >
     {children}

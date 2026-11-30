@@ -2,11 +2,12 @@ import { memo, useCallback } from "react";
 import { UndoCallbacks } from "../../../../../hooks/useUndo";
 import { rotateSelection } from "../../../VisualEditor/transformations/rotate";
 import { VisualEditorState } from "../../../VisualEditor/VisualEditor.state";
-import { Toolbar } from "../../../Components/Toolbar";
+import { ButtonGroup, Toolbar } from "../../../Components/Toolbar";
 import { CopyPasteButtons, PasteCallback } from "./CopyPasteButtons";
 import { RotateButtons } from "./RotateButtons";
 import { UndoRedoButtons } from "./UndoRedoButtons";
 import { SyntaxStateV4 } from "@/frontend/App/migrations/v4_types";
+import { Hug } from "@/frontend/layout/Core";
 
 type EditorToolbarProps = {
   KeyInfo: any,
@@ -15,22 +16,20 @@ type EditorToolbarProps = {
   paste: PasteCallback,
 }
 
-const toolbarGap = {columnGap: '1em'};
-
 export const EditorToolbar = memo(function EditorToolbar({syntax, KeyInfo, historyCallbacks, paste}: EditorToolbarProps) {
-  return <Toolbar style={toolbarGap}>
+  return <Toolbar hug>
     {/* undo / redo */}
-    <Toolbar>
+    <ButtonGroup>
       <UndoRedoButtons
         KeyInfo={KeyInfo}
         historyCallbacks={historyCallbacks}
         historyLength={syntax.editorState.history.length}
         futureLength={syntax.editorState.future.length}
       />
-    </Toolbar>
+    </ButtonGroup>
 
     {/* copy / paste */}
-    <Toolbar>
+    <ButtonGroup>
       <CopyPasteButtons
         // @ts-ignore
         KeyInfo={KeyInfo}
@@ -38,10 +37,10 @@ export const EditorToolbar = memo(function EditorToolbar({syntax, KeyInfo, histo
         commit={historyCallbacks.commit}
         paste={paste}
       />
-    </Toolbar>
+    </ButtonGroup>
 
     {/* rotate */}
-    <Toolbar>
+    <ButtonGroup>
       <RotateButtons
         disabled={syntax.editorState.current.selection.size === 0}
         onRotate={useCallback((direction: "ccw"|"cw") =>
@@ -49,6 +48,6 @@ export const EditorToolbar = memo(function EditorToolbar({syntax, KeyInfo, histo
             rotateSelection(editorState, direction)),
           [historyCallbacks.commit])}
       />
-    </Toolbar>
+    </ButtonGroup>
   </Toolbar>
 });

@@ -18,14 +18,12 @@ export function Greeter(props: {trial: Trial}) {
 
   return <>
     {showGreeting &&
-      <Hug>
-        <Row style={{justifyContent: 'center'}} onClick={() => setShowGreeting(false)}>
-          {props.trial.trialStarted
-            ? <CorporateLogo width="auto" height={100} style={{verticalAlign: 'center', display: 'inline-block'}}/>
-            : <Logo width="auto" height={100} style={{verticalAlign: 'center', display: 'inline-block'}}/>
-          }
-        </Row>
-      </Hug>
+      <Row style={{justifyContent: 'center'}} onClick={() => setShowGreeting(false)}>
+        {props.trial.trialStarted
+          ? <CorporateLogo width="auto" height={100} style={{verticalAlign: 'center', display: 'inline-block'}}/>
+          : <Logo width="auto" height={100} style={{verticalAlign: 'center', display: 'inline-block'}}/>
+        }
+      </Row>
     }
   </>;
 }

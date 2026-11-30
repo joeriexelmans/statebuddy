@@ -9,6 +9,7 @@ import corporateLogo from "../../assets/artwork/corporate-logo/StateBOSS-logo-al
 import jingle from "../../assets/artwork/corporate-logo/stateboss.opus";
 import { CorporateLogo } from "../Logo/CorporateLogo";
 import { Logo } from "../Logo/Logo";
+import { Label } from "../Components/Toolbar";
 
 export function About({closeModal, trialStarted, remainingDays, startTrial}: {closeModal: () => void} & Trial) {
   useShortcuts([
@@ -181,30 +182,30 @@ export function AboutStateBoss(props: {remainingDays: number, closeModal: () => 
         }
       `}</style>
       <div>
-        <label>
+        <Label>
           <input type="checkbox" checked={acceptTerms} onChange={e => setAcceptTerms(forceAccept(e.target.checked))}/>
           I accept the <b><em>StateBoss®™</em></b> terms and conditions
-        </label>
+        </Label>
       </div>
       <div>
-        <label>
+        <Label>
           <input type="checkbox" checked={acceptPrivacy} onChange={e => setAcceptPrivacy(forceAccept(e.target.checked))}/>
           I accept the <b><em>StateBoss®™</em></b> privacy policy.
-        </label>
+        </Label>
       </div>
       <div>
         I wish to receive <b><em>BossExpress®™</em></b>, the <b><em>StateBoss®™</em></b> weekly magazine(*) via:
         <div>
-          <label>
+          <Label>
             <input type="checkbox" checked={acceptEmail} onChange={e => setAcceptEmail(forceAccept(e.target.checked))}/>
             E-mail
-          </label>
+          </Label>
         </div>
         <div>
-          <label>
+          <Label>
             <input type="checkbox" checked={acceptPhysicalMail} onChange={e => setAcceptPhysicalMail(forceAccept(e.target.checked))}/>
             Physical mail (**)
-          </label>
+          </Label>
         </div>
       </div>
       <span style={{fontSize:9}}>

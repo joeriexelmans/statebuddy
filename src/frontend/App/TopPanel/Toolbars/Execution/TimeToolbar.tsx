@@ -3,7 +3,7 @@ import AccessAlarmIcon from '@mui/icons-material/AccessAlarm';
 import SkipNextIcon from '@mui/icons-material/SkipNext';
 import { Tooltip } from "@/frontend/App/Components/Tooltip";
 import { formatTime } from "@/util/format_time";
-import { Toolbar } from "../../../Components/Toolbar";
+import { ButtonGroup, Label, Toolbar } from "../../../Components/Toolbar";
 import { RunPauseButtons } from "./RunPauseButtons";
 import { SpeedControl } from "./SpeedControl";
 import { InteractiveExecutionState } from "@/frontend/App/migrations/v2_types";
@@ -34,7 +34,7 @@ export function TimeToolbar({interactive, setInteractive, simulator, showKeys, d
   const formattedDisplayTime = useMemo(() => formatTime(displayTime), [displayTime]);
   return <>
     {/* pause / real time */}
-    <Toolbar>
+    <ButtonGroup>
       <RunPauseButtons
         disabled={currentTraceItem === undefined}
         showKeys={showKeys}
@@ -42,17 +42,17 @@ export function TimeToolbar({interactive, setInteractive, simulator, showKeys, d
         setTime={setTime}
         refreshDisplayTime={refreshDisplayTime}
       />
-    </Toolbar>
+    </ButtonGroup>
 
     {/* speed */}
-    <Toolbar>
+    <ButtonGroup>
       <SpeedControl time={time} setTime={setTime} showKeys={showKeys} />
-    </Toolbar>
+    </ButtonGroup>
 
     {/* time, next */}
     <Toolbar style={{columnGap:'1em'}}>
       <Tooltip tooltip="current simulated time">
-        <label>
+        <Label>
           <AccessTimeIcon fontSize="small"/>
           <div style={{
             position: 'absolute',
@@ -77,12 +77,12 @@ export function TimeToolbar({interactive, setInteractive, simulator, showKeys, d
             readOnly={true}
             style={{width:56, cursor: 'not-allowed'}}
             />
-        </label>
+        </Label>
       </Tooltip>
 
-      <Toolbar>
+      <ButtonGroup>
         <Tooltip tooltip="next timed transition at ...">
-          <label>
+          <Label>
             <AccessAlarmIcon fontSize="small"/>
             <input
               disabled={!currentTraceItem}
@@ -90,7 +90,7 @@ export function TimeToolbar({interactive, setInteractive, simulator, showKeys, d
               readOnly={true}
               style={{width:56, cursor: 'not-allowed'}}
             />
-          </label>
+          </Label>
         </Tooltip>
         <KeyInfo keyInfo={<kbd>Tab</kbd>}>
           <Tooltip tooltip="jump to next timed transition" align="right">
@@ -101,7 +101,7 @@ export function TimeToolbar({interactive, setInteractive, simulator, showKeys, d
             </button>
           </Tooltip>
         </KeyInfo>
-      </Toolbar>
+      </ButtonGroup>
     </Toolbar>
   </>;
 }

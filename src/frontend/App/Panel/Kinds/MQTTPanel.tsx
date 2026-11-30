@@ -22,7 +22,7 @@ import { Tooltip } from "../../Components/Tooltip";
 import { TwoStateButton } from "../../Components/TwoStateButton";
 import { DeepSetter, makePartialArraySetter, WithSetters, makeAllSetters, makePartialSetter } from "../../../util/partial_setter";
 import { MQTTTopicConfig, Event2MQTTMapping, MQTTState } from "../../migrations/v1_types";
-import { Toolbar } from "../../Components/Toolbar";
+import { ButtonGroup, Label, Toolbar } from "../../Components/Toolbar";
 import { RaisedEvent } from "@/languages/devs/devs_types";
 import { EventTrigger } from "@/languages/statecharts/text/abstract_syntax";
 import { SimulatorStuff } from "@/frontend/hooks/useInteractiveSimulator";
@@ -168,33 +168,31 @@ export const MQTT = memo(function MQTT({state, setState, simulator, abstractSynt
   }, [setState._setShallow]);
 
   return <Col>
-    <Toolbar>
-      <label>
+    <Toolbar spread>
+      <Label>
         connect to MQTT
         <input type="checkbox" checked={on} onChange={e => setState.setOn(e.target.checked)} />
-      </label>
-      <Hug>
-        <Toolbar>
-          <ClickToCopy
-            textToCopy={JSON.stringify(state, null, 2)}
-            tooltip={"copy MQTT configuration"}
-            align="right"
-          >
-            <button>
-              <ContentCopyIcon fontSize="small"/>
-              copy
-            </button>
-          </ClickToCopy>
-          <Tooltip
-            tooltip={"import MQTT configuration from clipboard"}
-            align="right" >
-            <button onClick={onImport}>
-              <ContentPasteIcon fontSize="small"/>
-              paste
-            </button>
-          </Tooltip>
-        </Toolbar>
-      </Hug>
+      </Label>
+      <ButtonGroup>
+        <ClickToCopy
+          textToCopy={JSON.stringify(state, null, 2)}
+          tooltip={"copy MQTT configuration"}
+          align="right"
+        >
+          <button>
+            <ContentCopyIcon fontSize="small"/>
+            copy
+          </button>
+        </ClickToCopy>
+        <Tooltip
+          tooltip={"import MQTT configuration from clipboard"}
+          align="right" >
+          <button onClick={onImport}>
+            <ContentPasteIcon fontSize="small"/>
+            paste
+          </button>
+        </Tooltip>
+      </ButtonGroup>
     </Toolbar>
     <Toolbar>
       <Hug>
@@ -220,30 +218,36 @@ export const MQTT = memo(function MQTT({state, setState, simulator, abstractSynt
     <Toolbar>
       <Hug>
         <Tooltip tooltip="enable/disable authentication with broker" align="left">
-          <label>
+          <Label>
             auth
             <input type="checkbox" checked={authentication} onChange={e => setState.setAuthentication(e.target.checked)} />
-          </label>
+          </Label>
         </Tooltip>
       </Hug>
-      <input style={{width: 40}} placeholder="username" value={user} disabled={!authentication} onChange={e => setState.setUser(e.target.value)}/>
-      <Toolbar>
+      <ButtonGroup>
+      <input
+        style={{width: 40}}
+        placeholder="username"
+        value={user}
+        disabled={!authentication}
+        onChange={e => setState.setUser(e.target.value)}
+      />
         <input style={{width: 40}} type={seePassword ? "text" : "password"} placeholder="password" value={password} disabled={!authentication} onChange={e => setState.setPassword(e.target.value)}/>
         <Hug>
-        <Tooltip tooltip="see password" align="right">
-          <TwoStateButton active={seePassword} onClick={() => setState.setSeePassword(p => !p)}>
-            <VisibilityIcon fontSize="small"/>
-          </TwoStateButton>
-        </Tooltip>
+          <Tooltip tooltip="see password" align="right">
+            <TwoStateButton active={seePassword} onClick={() => setState.setSeePassword(p => !p)}>
+              <VisibilityIcon fontSize="small"/>
+            </TwoStateButton>
+          </Tooltip>
         </Hug>
-      </Toolbar>
+      </ButtonGroup>
     </Toolbar>
     <Toolbar>
       <Hug>
-        <label>
+        <Label>
           CA cert
           <input type="checkbox" checked={enableCA} onChange={e => setState.setEnableCA(e.target.checked)} />
-        </label>
+        </Label>
       </Hug>
       {enableCA && <textarea
         style={{
@@ -376,13 +380,13 @@ function TopicView({topic, setTopic, client, clientStatus, baseTopic, onDelete, 
 
   return <fieldset>
     <legend>
-      <label>
+      <Label>
         <input
           value={topic.prefix}
           placeholder="topic prefix"
           onChange={e => setTopic(t => ({...t, prefix: e.target.value}))}
         />
-      </label>
+      </Label>
       <DoubleClickButton tooltip="delete topic" align="right" onDoubleClick={onDelete}>
         <DeleteOutlineIcon fontSize="small"/>
       </DoubleClickButton>

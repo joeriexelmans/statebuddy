@@ -55,7 +55,7 @@ import { CoupledDEVSTrace } from "./Trace/CoupledDEVSTrace";
 import { DebugContext } from "./VisualEditor/context/DebugContext";
 import { useEditor } from "./VisualEditor/hooks/useEditor";
 import { VisualEditor } from "./VisualEditor/VisualEditor";
-import { Col, HoldFirm, Row } from "../layout/Core";
+import { Col, HoldFirm, Hug, Row } from "../layout/Core";
 import { Greeter } from "./BottomPanel/Greeter";
 
 
@@ -342,7 +342,6 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
 
         {/* top-to-bottom: editor, find & replace, ... */}
         <Col>
-
           {/* Editor */}
           <Scrollable ref={editorStuff.refScroll} state={appState.view.scroll.editor} setState={setAppState.setView.setScroll.setEditor._setShallow}>
             {/* Prevent SVG from shrinking (images tend to do this) */}
@@ -368,37 +367,38 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
             </HoldFirm>
           </Scrollable>
 
-          <Greeter trial={trial}/>
-
-          {appState.view.visibility.table && appState.execution.properties.length > 0 && appState.execution.savedTraces.length > 0 && coupledExecution && abstractSyntax &&
-            <BelowEditor>
-              <PropertyTable
-                abstractSyntax={abstractSyntax}
-                execution={appState.execution}
-                cE={coupledExecution}
-                onClose={hidePropertyTable}
-                checkProperty={checkProperty}
-              />
-            </BelowEditor>}
-          {appState.view.visibility.find &&
-            <BelowEditor>
-              <FindReplace
-                showKeys={appState.view.visibility.keys}
-                state={appState.find}
-                setState={setAppState.setFind._setShallow}
-                cs={editorState}
-                setCS={historyCallbacks.commit}
-                hide={hideFindReplace}/>
-            </BelowEditor>
-          }
-          {appState.view.visibility.debug &&
-            <BelowEditor>
-              <DebugPanel
-                state={appState.view.debug}
-                setState={setAppState.setView.setDebug}
-                onHide={hideDebug}
-              />
-            </BelowEditor>}
+          <Hug>
+            <Greeter trial={trial}/>
+            {appState.view.visibility.table && appState.execution.properties.length > 0 && appState.execution.savedTraces.length > 0 && coupledExecution && abstractSyntax &&
+              <BelowEditor>
+                <PropertyTable
+                  abstractSyntax={abstractSyntax}
+                  execution={appState.execution}
+                  cE={coupledExecution}
+                  onClose={hidePropertyTable}
+                  checkProperty={checkProperty}
+                />
+              </BelowEditor>}
+            {appState.view.visibility.find &&
+              <BelowEditor>
+                <FindReplace
+                  showKeys={appState.view.visibility.keys}
+                  state={appState.find}
+                  setState={setAppState.setFind._setShallow}
+                  cs={editorState}
+                  setCS={historyCallbacks.commit}
+                  hide={hideFindReplace}/>
+              </BelowEditor>
+            }
+            {appState.view.visibility.debug &&
+              <BelowEditor>
+                <DebugPanel
+                  state={appState.view.debug}
+                  setState={setAppState.setView.setDebug}
+                  onHide={hideDebug}
+                />
+              </BelowEditor>}
+          </Hug>
         </Col>
 
         {/* Right panel */}

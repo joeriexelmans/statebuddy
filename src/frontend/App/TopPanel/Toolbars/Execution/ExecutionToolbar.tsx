@@ -8,7 +8,7 @@ import ClearIcon from '@mui/icons-material/Clear';
 
 import { TimeMode } from '@/frontend/App/time';
 import { KeyInfoVisible, KeyInfoHidden } from '../../KeyInfo';
-import { Toolbar } from '../../../Components/Toolbar';
+import { ButtonGroup, Toolbar } from '../../../Components/Toolbar';
 import { InteractiveExecutionState } from '@/frontend/App/migrations/v2_types';
 import { DeepSetter } from '@/frontend/util/partial_setter';
 import { TimeToolbar } from './TimeToolbar';
@@ -35,14 +35,14 @@ export const ExecutionToolbar = memo(function ExecutionToolbar({interactive, set
 
   return <Toolbar style={toolbarStyle}>
     {/* init / clear */}
-    <Toolbar>
+    <ButtonGroup>
       <InitClear
         KeyInfo={KeyInfo}
         onInit={simulatorCallbacks.onInit}
         onClear={simulatorCallbacks.onClear}
         disabled={!simulator.trace}
       />
-    </Toolbar>
+    </ButtonGroup>
     <TimeToolbar
       displayTime={displayTime}
       interactive={interactive}
