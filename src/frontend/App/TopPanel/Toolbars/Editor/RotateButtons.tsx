@@ -6,7 +6,7 @@ import { Tooltip } from "../../../Components/Tooltip";
 import { Toolbar } from "../../../Components/Toolbar";
 
 export const RotateButtons = memo(function RotateButtons({disabled, onRotate}: {disabled: boolean, onRotate: (dir: "ccw"|"cw") => void}) {
-  return <Toolbar>
+  return <>
     <Tooltip tooltip="rotate selection 90 degrees counter-clockwise">
       <button
         onClick={() => onRotate("ccw")}
@@ -21,5 +21,5 @@ export const RotateButtons = memo(function RotateButtons({disabled, onRotate}: {
           {<Rotate90DegreesCwTwoToneIcon fontSize="small"/>}
       </button>
     </Tooltip>
-  </Toolbar>
+  </>
 });

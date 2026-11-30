@@ -22,7 +22,8 @@ import { Scrollable } from "@/frontend/App/Components/Scrollable";
 import { NowContext } from "@/frontend/App/NowContext";
 import { SimulatorStuff } from "@/frontend/hooks/useInteractiveSimulator";
 import { PropertyTrace } from "@/mtl-checker/mtl_types";
-import { Toolbar } from "../../Components/Toolbar";
+import { ButtonGroup, Toolbar } from "../../Components/Toolbar";
+import { Col, Hug } from "@/frontend/layout/Core";
 
 type TracesProps = {
   state: AppState,
@@ -119,42 +120,48 @@ const SavedTracesView = memo(function SavedTracesView({savedTraces, setSavedTrac
   setSavedTraces: Dispatch<SetStateAction<SavedTraces>>,
   onReplayTrace: (t: ExtTransitionTrace) => void,
 }) {
-  return <div>
+  return <Col>
     {savedTraces.map((savedTrace, i) =>
-      <Toolbar key={i} style={{alignItems: 'center'}}>
-        <Tooltip tooltip="replay trace" align="left">
-          <button
-            onClick={() => onReplayTrace(savedTrace[1])}>
-            <CachedOutlinedIcon fontSize="small"/>
-          </button>
-        </Tooltip>
-        <Tooltip tooltip='duration' align='left'>
-          <div style={{display:'inline-block', width: 22, fontSize: 9, textAlign: 'center'}}>{(Math.floor(savedTrace[1].lastSimTime/1000))}s</div>
-        </Tooltip>
-        <Tooltip tooltip='number of input events' align='left'>
-          <div style={{display:'inline-block', width: 22, fontSize: 9, textAlign: 'center'}}>({savedTrace[1].trace.length})</div>
-        </Tooltip>
+      <ButtonGroup key={i}>
+        <Hug>
+          <Tooltip tooltip="replay trace" align="left">
+            <button
+              onClick={() => onReplayTrace(savedTrace[1])}>
+              <CachedOutlinedIcon fontSize="small"/>
+            </button>
+          </Tooltip>
+          <Tooltip tooltip='duration' align='left'>
+            <div style={{width: 22, fontSize: 9, textAlign: 'center'}}>
+              {(Math.floor(savedTrace[1].lastSimTime/1000))}s
+            </div>
+          </Tooltip>
+          <Tooltip tooltip='number of input events' align='left'>
+            <div style={{width: 22, fontSize: 9, textAlign: 'center'}}>
+              ({savedTrace[1].trace.length})
+            </div>
+          </Tooltip>
+        </Hug>
         <Tooltip tooltip='does not have to be unique, can be empty...' align='left' showWhen='focus'>
           <input
             placeholder="description"
             type="text"
             value={savedTrace[0]}
-            style={{flexGrow: 1}}
-            size={1}
             className={appStyles.description}
             onChange={e => setSavedTraces(savedTraces => savedTraces.toSpliced(i, 1, [e.target.value, savedTraces[i][1]]))}/>
         </Tooltip>
-        {/* @ts-ignore */}
-        <MoveUpDown i={i} ls={savedTraces} setter={setSavedTraces}/>
-        <DoubleClickButton
-          tooltip="forget this trace"
-          onDoubleClick={() => setSavedTraces(savedTraces => savedTraces.toSpliced(i, 1))}
-          align="right">
-            <DeleteOutlineIcon fontSize="small"/>
-        </DoubleClickButton>
-      </Toolbar>
+        <Hug>
+          {/* @ts-ignore */}
+          <MoveUpDown i={i} ls={savedTraces} setter={setSavedTraces}/>
+          <DoubleClickButton
+            tooltip="forget this trace"
+            onDoubleClick={() => setSavedTraces(savedTraces => savedTraces.toSpliced(i, 1))}
+            align="right">
+              <DeleteOutlineIcon fontSize="small"/>
+          </DoubleClickButton>
+        </Hug>
+      </ButtonGroup>
     )}
-  </div>
+  </Col>
 });
 
 const Checkboxes = memo(function Checkboxes({state, setState, disableSave, onSaveTrace}: {

@@ -4,7 +4,6 @@ import styles from "./Trace.module.css";
 import { actionLangValToText } from "@/languages/actionlang/prettyprinter";
 import { TraceBigStep, TraceFairStep, TraceSmallStep, TraceExit, TraceEnter, TraceAction, TraceInit } from "@/languages/statecharts/interpreter/trace_types";
 import { PropsWithChildren, ReactNode, useState } from "react";
-import { Row } from "../Components/Row";
 import { EventParam, InitCause, InputCause, TimerCause } from "./Common";
 import { SC2DEVSState } from "@/languages/statecharts/sc2devs";
 import { DEVSTrace } from "@/languages/devs/trace";
@@ -13,6 +12,7 @@ import { RT_Event } from "@/languages/statecharts/interpreter/runtime_types";
 import { RaisedEvent } from "@/languages/devs/devs_types";
 import { AbstractSyntax, stateDescription } from "@/languages/statecharts/abstract_syntax";
 import { MyDetails } from "../Components/MyDetails";
+import { Row } from "@/frontend/layout/Core";
 
 export function SCInitializationTrace({init}: {init: TraceInit}) {
   const [open, setOpen] = useState(false);

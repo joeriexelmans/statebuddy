@@ -12,7 +12,6 @@ import { TimeMode } from "../time";
 import { formatTime } from "@/util/format_time";
 import { objectsEqual } from "@/util/is_equal";
 import { Column } from "../Components/Column";
-import { Row } from "../Components/Row";
 import { StatusType } from "../Components/StatusIndicator";
 import { Tooltip } from "../Components/Tooltip";
 import { PlantsState } from "../migrations/v1_types";
@@ -25,6 +24,7 @@ import { RaisedEvent } from "@/languages/devs/devs_types";
 import { useDetectChange2 } from "@/hooks/useDetectChange";
 import { StateBuddyTraceState, CoupledState } from "@/frontend/hooks/useInteractiveSimulator";
 import { PropertyTrace } from "@/mtl-checker/mtl_types";
+import { Row } from "@/frontend/layout/Core";
 
 type TraceProps = {
   currentTrace: StateBuddyTraceState,

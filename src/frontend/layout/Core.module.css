@@ -1,12 +1,20 @@
+/* "Global" rules */
+
 .layoutBuddy {
   flex: 1 1 auto;
 }
-
-.layoutBuddy :not(input[type="checkbox"]) {
+.layoutBuddy * {
   flex: 1 1 auto;
   box-sizing: border-box;
-  /* align-items: inherit; */
+  align-items: inherit;
+  flex-direction: inherit;
 }
+.layoutBuddy input[type="checkbox"] {
+  /* growing checkboxes don't make sense */
+  flex: 0 0 auto;
+}
+
+/* For all the other classes, I prepend .layoutBuddy to them to give them a higher CSS specificity! */
 
 .layoutBuddy .hug {
   flex-grow: 0 !important;

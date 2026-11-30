@@ -13,7 +13,8 @@ import { TwoStateButton } from "../../Components/TwoStateButton";
 import { WithSetters } from "../../../util/partial_setter";
 import { PropertyCheckResult2 } from "../../SideBar/PropertyCheckResult";
 import { PropertyCheckStatus } from "@/mtl-checker/mtl_types";
-import { Toolbar } from "../../Components/Toolbar";
+import { ButtonGroup, Toolbar } from "../../Components/Toolbar";
+import { Hug } from '@/frontend/layout/Core';
 
 type PropertyEditorProps = WithSetters<{
   properties: string[],
@@ -37,7 +38,7 @@ export const PropertiesPanel = memo(function PropertiesPanel({
   return <>
     {properties.map((property, i) => {
       const result = propertyResults && propertyResults[i];
-      return <Toolbar key={i}>
+      return <ButtonGroup key={i}>
         {result && <SingleProperty
           i={i}
           state={result}
@@ -46,20 +47,25 @@ export const PropertiesPanel = memo(function PropertiesPanel({
           setActiveProperty={setActiveProperty}
           setProperties={setProperties}
         />}
-        {/* @ts-ignore */}
-        <MoveUpDown i={i} ls={properties} setter={setProperties}/>
-        <DoubleClickButton
-          tooltip="delete this property"
-          onDoubleClick={() => setProperties(properties => properties.toSpliced(i, 1))}
-          align="right">
-          <DeleteOutlineIcon fontSize="small"/>
-        </DoubleClickButton>
-      </Toolbar>;
+        <Hug>
+          {/* @ts-ignore */}
+          <MoveUpDown i={i} ls={properties} setter={setProperties}/>
+          <DoubleClickButton
+            tooltip="delete this property"
+            onDoubleClick={() => setProperties(properties => properties.toSpliced(i, 1))}
+            align="right">
+            <DeleteOutlineIcon fontSize="small"/>
+          </DoubleClickButton>
+        </Hug>
+      </ButtonGroup>;
     })}
     <Toolbar>
+    <ButtonGroup style={{flexGrow: 8}}>
       <button onClick={() => setProperties(properties => [...properties, ""])} style={{flexGrow:1}}>
         <AddIcon fontSize="small"/> add property
       </button>
+    </ButtonGroup>
+    <ButtonGroup>
       <Tooltip tooltip="show table view">
         <TwoStateButton active={showTable} onClick={() => setShowTable(s => !s)} disabled={disableTable}>
           <TableViewIcon fontSize='small'/>
@@ -69,6 +75,7 @@ export const PropertiesPanel = memo(function PropertiesPanel({
       <Tooltip tooltip='see MTL examples' align='right'>
         <button onClick={() => window.open("https://github.com/mvcisback/py-metric-temporal-logic/blob/ceb2567ef90f3bd5d7a8d607806a9d2e7021639e/README.md#string-based-api", "_blank")?.focus()}><HelpOutlineIcon fontSize='small'/> help</button>
       </Tooltip>
+    </ButtonGroup>
     </Toolbar>
   </>
 });
@@ -83,7 +90,7 @@ const SingleProperty = memo(function SingleProperty({i, state, property, isActiv
 }) {
   const error = state && state.kind === "nok" && state.errorMsg || "";
   return <>
-    <div>
+    <Hug>
       P{i}
       {true && <PropertyCheckResult2 state={state} />}
       <Tooltip tooltip="see in panel: execution traces" align="left">
@@ -91,7 +98,7 @@ const SingleProperty = memo(function SingleProperty({i, state, property, isActiv
           <VisibilityIcon fontSize="small"/>
         </TwoStateButton>
       </Tooltip>
-    </div>
+    </Hug>
     <Tooltip
       tooltip={error}
       align='left'
