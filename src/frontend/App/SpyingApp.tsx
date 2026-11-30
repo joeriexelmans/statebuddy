@@ -1,25 +1,20 @@
-import { chunkedBinarySearch, chunkedFirst, chunkedIdxToFlat, chunkedLast, chunkedLength, chunkedPush, flatIdxToChunked } from "@/util/chunked_array";
-import { diffJSON, explainDiff } from "@/util/json_diff";
-import { ChangeEvent, ChangeEventHandler, MouseEvent, SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
-import { AppState } from "./App.state";
-import { PersistentApp } from "./PersistentApp";
-
-import cursorSVG from "../assets/cursor.svg";
+import { downloadArrayBuffer } from "@/frontend/util/download_file";
 import { useShortcuts } from "@/hooks/useShortcuts";
-import { MouseIcon } from "./TopPanel/MouseIcon";
-import { TwoStateButton } from "./Components/TwoStateButton";
-
+import { chunkedIdxToFlat, chunkedLength, chunkedPush, flatIdxToChunked } from "@/util/chunked_array";
+import { deflateBuffer, inflateBuf } from "@/util/deflate";
+import { diffJSON } from "@/util/json_diff";
+import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
-import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
-import PauseIcon from '@mui/icons-material/Pause';
-import SkipNextIcon from '@mui/icons-material/SkipNext';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-
 import { Encoder } from "cbor-x";
-import { deflateBuffer, inflateBuf } from "@/util/deflate";
-import { downloadArrayBuffer } from "@/frontend/util/download_file";
+import { ChangeEvent, MouseEvent, SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
+import cursorSVG from "../assets/cursor.svg";
+import { Col, Hug, Row, Viewport } from "../layout/Core";
+import { AppState } from "./App.state";
 import { NowContext } from "./NowContext";
+import { PersistentApp } from "./PersistentApp";
+import { MouseIcon } from "./TopPanel/MouseIcon";
 
 const CBOR = new Encoder({
   structuredClone: true,
@@ -159,31 +154,41 @@ export function SpyingApp() {
     {keys: ["Ctrl", "o"], action: () => {document.getElementById("fileInput")?.click()}},
   ]);
 
-  return <div style={{display: 'flex', flexDirection: 'column', overflow: 'hidden', width: '100vw'}}>
-    <div
-      style={{display: 'flex', flexDirection: 'column', overflow: 'hidden', flexGrow: 1}}
+  if (!paused) {
+    return <Col
+      onMouseMove={mouseEventHandler}
+      onMouseDown={mouseEventHandler}
+      onMouseUp={mouseEventHandler}
     >
-      <div style={{display: 'grid',
-        overflow: paused ? 'scroll': 'hidden',
-        flexGrow: 1,
-        placeItems: paused ? 'center' : undefined,
-        backgroundColor: 'light-dark(#1b45ff52, rgba(28, 71, 100, 0.377))',
-      }}
+      <NowContext value={getNow}>
+        <PersistentApp appState={appState} setAppState={setAppStateButKeepHistory} />
+      </NowContext>
+    </Col>
+  }
+
+  return (
+    <Col>
+      <Viewport
         onMouseMove={mouseEventHandler}
         onMouseDown={mouseEventHandler}
         onMouseUp={mouseEventHandler}
+        style={{
+          display: 'grid',
+          placeItems: 'center',
+          backgroundColor: 'light-dark(#1b45ff52, rgba(28, 71, 100, 0.377))',
+        }}
       >
         <div style={{
           position: 'relative',
           display: 'flex',
-          width: paused ? cur.w.width : undefined,
-          height: paused ? cur.w.height : undefined,
-          overflow: 'hidden',
+          width: cur.w.width,
+          height: cur.w.height,
         }}>
           {/* If we are paused, must make the app think the system time is the recorded time: */}
           <NowContext value={getNow}>
             <PersistentApp appState={appState} setAppState={setAppStateButKeepHistory} />
           </NowContext>
+          {/* Render recorded cursor */}
           {cur && paused &&
             <div style={{position: 'absolute', left: cur.c.x-4, top: cur.c.y-2, fontSize: 24, pointerEvents: 'none', zIndex: 1000000}}>
               <img src={cursorSVG} width={cur.c.buttons ? 28 : 24}/>
@@ -195,17 +200,16 @@ export function SpyingApp() {
             </div>
           }
         </div>
-      </div>
-      {paused && cur && <div style={{display: 'flex', width: '100vw', alignItems: 'center', backgroundColor: 'var(--background-color)'}}>
-        <div style={{width: 'fit-content'}}>app paused</div>
+      </Viewport>
+      <Hug>
+      {paused && cur && <Row style={{alignItems: 'center', backgroundColor: 'var(--background-color)'}}>
+        <Hug>app paused</Hug>
         &emsp;
-        <div style={{width: 'fit-content'}}>{chunkedLength(appHistory.h)} snapshots</div>
+        <Hug>{chunkedLength(appHistory.h)} snapshots</Hug>
         &nbsp;
-        {/* <button disabled={paused} onClick={() => setPaused(p => !p)} title="pause app"><PauseIcon fontSize="small"/></button> */}
         <input
           disabled={!paused}
           type="range"
-          style={{flexGrow: 1}}
           min={0}
           max={chunkedLength(appHistory.h)-1}
           value={chunkedIdxToFlat(appHistory)}
@@ -231,20 +235,31 @@ export function SpyingApp() {
           //     ...found,
           //   }))}}
         />
-        <button disabled={!paused} onClick={togglePaused} title="jump to most recent snapshot and resume app">
-          {/* <SkipNextIcon fontSize="small"/> */}
-          <PlayArrowIcon fontSize="small"/>
-          <FiberManualRecordIcon fontSize="small"/>
-        </button>
-        &nbsp;
-        <div style={{width: 'fit-content'}} title="timestamp of current snapshot">{now.toISOString()}</div>
-        &emsp;
-        <div style={{width: 'fit-content'}} title="window size (in CSS pixels) of current snapshot">{cur.w.width}x{cur.w.height}</div>
-        &nbsp;
-        <button title="import recording" onClick={() => {document.getElementById("fileInput")?.click()}}><FileUploadIcon fontSize="small"/></button>
-        <button title="export recording" onClick={onExport}><FileDownloadIcon fontSize="small"/></button>
-      </div>}
-    </div>
-  <input type="file" id="fileInput" hidden onChange={onImport}/>
-  </div>;
+        <Hug>
+          <button disabled={!paused} onClick={togglePaused} title="jump to most recent snapshot and resume app">
+            <PlayArrowIcon fontSize="small"/>
+            <FiberManualRecordIcon fontSize="small"/>
+          </button>
+          &nbsp;
+          <div title="timestamp of current snapshot">{now.toISOString()}</div>
+          &emsp;
+          <div title="window size (in CSS pixels) of current snapshot">{cur.w.width}x{cur.w.height}</div>
+          &nbsp;
+          <button
+            title="import recording"
+            onClick={() => {document.getElementById("fileInput")?.click()}}>
+              <FileUploadIcon fontSize="small"/>
+          </button>
+          <button
+            title="export recording"
+            onClick={onExport}>
+              <FileDownloadIcon fontSize="small"/>
+          </button>
+        </Hug>
+      </Row>}
+      </Hug>
+    {/* Hidden input, needed for upload */}
+    <input type="file" id="fileInput" hidden onChange={onImport}/>
+  </Col>
+  );
 }

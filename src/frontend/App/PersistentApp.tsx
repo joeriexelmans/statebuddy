@@ -182,7 +182,7 @@ export function PersistentApp({appState, setAppState}: WithSetters<{appState: Ap
     },
   );
 
-  return <div className={styles.App} style={{display: 'flex', overflow: 'hidden', flexGrow: 1}}>
+  return <div>
     {err ? <CrashScreen>
             <h1>Failed to restore state from URL</h1>
             <div style={{height: '2em'}}/>

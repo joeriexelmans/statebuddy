@@ -179,17 +179,6 @@
   z-index: 1;
 }
 
-.stackVertical {
-  display: flex;
-  flex-direction: column;
-}
-
-.stackHorizontal {
-  display: flex;
-  flex-direction: row;
-}
-
-
 .statusBar {
   background-color: var(--statusbar-bg-color);
   color: var(--statusbar-fg-color);

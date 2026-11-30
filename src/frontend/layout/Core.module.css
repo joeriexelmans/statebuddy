@@ -5,10 +5,14 @@
 .layoutBuddy * {
   flex: 1 1 auto;
   box-sizing: border-box;
+  /* align-items: inherit; */
 }
 
 .layoutBuddy .hug {
   flex-grow: 0;
+}
+.layoutBuddy .holdfirm {
+  flex-shrink: 0;
 }
 
 .layoutBuddy,
@@ -34,7 +38,7 @@
   overflow: auto;
 
   /* I don't understand the mechanism, but without this property, the scrolled content is only of the same size as the scroll container and overflows. This is noticeable because the background of the scrolled content "stops" when you scroll. */
-  align-items: start;
+  /* align-items: start; */
 
   /* Viewport's contents do not determine its size. The viewport will report 0x0 as its size to ancestors. */
   contain: size;

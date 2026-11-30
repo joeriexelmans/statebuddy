@@ -11,6 +11,7 @@ import { CrashScreen } from "../App/CrashScreen";
 import { SpyingApp } from "../App/SpyingApp";
 import { NonSpyingApp } from "../App/NonSpyingApp";
 import { LayoutBuddy } from "../layout/Core";
+import styles from "../App/App.module.css";
 
 const searchParams = new URLSearchParams(window.location.search);
 
@@ -18,7 +19,7 @@ const elem = document.getElementById("root")!;
 const app = (
   // I disabled strict mode because the double rendering is annoying to debug.
   // <StrictMode>
-  <LayoutBuddy>
+  <LayoutBuddy className={styles.App}>
     <ErrorBoundary fallback={
       // I'm (ab)using ModalOverlay here to render something centered on the page.
       <CrashScreen>

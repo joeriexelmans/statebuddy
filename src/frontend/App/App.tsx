@@ -55,6 +55,8 @@ import { CoupledDEVSTrace } from "./Trace/CoupledDEVSTrace";
 import { DebugContext } from "./VisualEditor/context/DebugContext";
 import { useEditor } from "./VisualEditor/hooks/useEditor";
 import { VisualEditor } from "./VisualEditor/VisualEditor";
+import { Col, HoldFirm, Row } from "../layout/Core";
+import { Greeter } from "./BottomPanel/Greeter";
 
 
 export function App({appState, setAppState: setAppStateShallow, modelSize}: WithSetters<{appState: AppState}> & {modelSize: ModelSize}) {
@@ -253,6 +255,7 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
       containerType: 'size',
       height: '100%',
       width: '100%',
+      backgroundColor: 'var(--background-color)'
     }}>
     <ModalOverlay modal={modal} closeModal={closeModal}>
 
@@ -319,7 +322,7 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
       </WithShadow>
 
       {/* Between top bar and bottom bar(s), we have, from left to right: panel, editor, panel */}
-      <div className={styles.stackHorizontal} style={{flexGrow: 1, overflow: 'clip auto'}}>
+      <Row>
 
         {/* Left panel */}
         <SizedPanel
@@ -338,35 +341,34 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
           setSize={setAppState.setView.setLeftPanel.setWidth}/>
 
         {/* top-to-bottom: editor, find & replace, ... */}
-        <div style={{display: 'flex', flexDirection: 'column', flexGrow: 1,
-          overflow: 'auto', // <-- this element will overflow in the X-direction (because its parent is a ROW)
-        }}>
+        <Col>
 
           {/* Editor */}
-          <Scrollable ref={editorStuff.refScroll} state={appState.view.scroll.editor} setState={setAppState.setView.setScroll.setEditor._setShallow} style={{overflow: 'auto'}}>
-          {/* <div style={{overflow: 'auto'}}> <-- this element will overflow in the Y-direction (because its parent is a COLUMN) */}
-            {editorState && topology && syntaxErrors &&
-              <DebugContext value={appState.view.debug}>
-                <VisualEditor
-                  state={editorState}
-                  // @ts-ignore
-                  setState={historyCallbacks.commit}
-                  topology={topology}
-                  editorStuff={editorStuff}
-                  findText={appState.view.visibility.find && appState.find.findText || ""}
-                  zoom={appState.view.topPanel.zoom}
-                  mouseMap={appState.view.topPanel.mouseMap}
-                  highlightActive={simulator.highlightActive}
-                  highlightTransitions={simulator.highlightTransitions}
-                  extraHighlight={extraHighlight}
-                  errors={allErrors}
-                  beginEdit={beginEdit}
-                />
-              </DebugContext>}
-          {/* </div> */}
+          <Scrollable ref={editorStuff.refScroll} state={appState.view.scroll.editor} setState={setAppState.setView.setScroll.setEditor._setShallow}>
+            {/* Prevent SVG from shrinking (images tend to do this) */}
+            <HoldFirm>
+              {editorState && topology && syntaxErrors &&
+                <DebugContext value={appState.view.debug}>
+                  <VisualEditor
+                    state={editorState}
+                    // @ts-ignore
+                    setState={historyCallbacks.commit}
+                    topology={topology}
+                    editorStuff={editorStuff}
+                    findText={appState.view.visibility.find && appState.find.findText || ""}
+                    zoom={appState.view.topPanel.zoom}
+                    mouseMap={appState.view.topPanel.mouseMap}
+                    highlightActive={simulator.highlightActive}
+                    highlightTransitions={simulator.highlightTransitions}
+                    extraHighlight={extraHighlight}
+                    errors={allErrors}
+                    beginEdit={beginEdit}
+                  />
+                </DebugContext>}
+            </HoldFirm>
           </Scrollable>
 
-          {/* <Greeter trial={trial}/> */}
+          <Greeter trial={trial}/>
 
           {appState.view.visibility.table && appState.execution.properties.length > 0 && appState.execution.savedTraces.length > 0 && coupledExecution && abstractSyntax &&
             <BelowEditor>
@@ -397,7 +399,7 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
                 onHide={hideDebug}
               />
             </BelowEditor>}
-        </div>
+        </Col>
 
         {/* Right panel */}
         <ResizeHandle
@@ -415,7 +417,7 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
             globalProps={globalProps}
           />
         </SizedPanel>
-      </div>
+      </Row>
 
       {/* Bottom bars */}
 

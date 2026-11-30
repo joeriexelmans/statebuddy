@@ -1,3 +1,4 @@
+import { Viewport } from "@/frontend/layout/Core";
 import { Dispatch, PropsWithChildren, RefObject, SetStateAction, useEffect, useRef, useState } from "react";
 
 export type ScrollableState = {
@@ -58,7 +59,7 @@ function useTempLock(timeoutMs: number) {
 //   a) a scroll event (-> event handler which sets React state)
 //   b) a React state-change (-> useEffect which scrolls DOM)
 // and to then disable the other mechanism for a brief amount of time. The reason for the timeout is that because of smooth scrolling, scroll events keep coming for a period of time "after the fact".
-export function Scrollable({state, setState, children, ref, ...rest}: PropsWithChildren<ScrollableProps> & React.HTMLAttributes<HTMLDivElement> & {ref: RefObject<HTMLDivElement | null>}) {
+export function Scrollable({state, setState, children, ref, style, ...rest}: PropsWithChildren<ScrollableProps> & React.HTMLAttributes<HTMLDivElement> & {ref: RefObject<HTMLDivElement | null>}) {
   // const ref = useRef<HTMLDivElement>(null);
   const attempt = useTempLock(1200);
   useEffect(() => {
@@ -97,7 +98,7 @@ export function Scrollable({state, setState, children, ref, ...rest}: PropsWithC
     });
   }, [state.scrollTop, state.scrollLeft])
 
-  return <div ref={ref} {...rest}>
+  return <Viewport ref={ref} style={{...style}} {...rest}>
     {children}
-  </div>
+  </Viewport>
 }
