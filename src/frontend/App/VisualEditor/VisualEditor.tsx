@@ -126,12 +126,14 @@ export const VisualEditor = memo(function VisualEditor({state, topology, errors,
         + ' ' + (styles[modeClass])
       }
 
-      // Prevent onMouseDown from firing twice upon right click:
-      onMouseDown={e => e.button !== 2 && onMouseDown(e)}
+      onMouseDown={onMouseDown}
 
-      // We prefer to handle right click with onContextMenu, because then we can cancel the context menu if the right mouse button is mapped to a tool:
-      onContextMenu={onMouseDown}
-      
+      onContextMenu={e => {
+        if (mouseMap.rightMouseMode !== "nothing") {
+          e.preventDefault();
+        }
+      }}      
+
       ref={refSVG}
       onCopy={copyPasteCallbacks.onCopy}
       onPaste={copyPasteCallbacks.onPaste}
