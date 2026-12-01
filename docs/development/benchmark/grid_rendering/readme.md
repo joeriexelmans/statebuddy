@@ -10,13 +10,14 @@ I created a benchmark that renders a vertical list that keeps growing as-fast-as
 
 Git snapshot of the benchmark code:
 
-https://deemz.org/git/joeri/react-benchmark/src/commit/3db7bbed114f6053717438a23ec61e4b8242696a
+https://deemz.org/git/joeri/react-benchmark/src/commit/65446a290cfd2a4bb062b9aeaa16240a11ee1924
 
-Three layout mechanisms were compared:
+Five layout mechanisms were compared:
   - table layout
   - table-fixed layout (fixed column width)
   - flex layout
   - block layout
+  - virtuoso layout (= virtual list rendering package for React)
 
 Production build of React was used.
 
@@ -29,10 +30,11 @@ The results:
 ![results](./results.png)
 
 Summary:
-  - in both browsers, from fastest to slowest: block, flex, table
+  - virtuoso is miles better than anything else
+  - in both browsers, from fastest to slowest: virtuoso, block, flex, table
   - when comparing the same categories, Firefox is always slower than Chrome
   - table-fixed was never faster than table (maybe I did something wrong?)
 
 ## Conlusion
 
-I was probably already hitting the sweet spot.
+I'll switch to Virtuoso.
