@@ -30,7 +30,7 @@ The results:
 
 Summary:
   - in both browsers, from fastest to slowest: block, flex, table
-  - in every category, Firefox is slower than Chrome
+  - when comparing the same categories, Firefox is always slower than Chrome
   - table-fixed was never faster than table (maybe I did something wrong?)
 
 ## Conlusion
