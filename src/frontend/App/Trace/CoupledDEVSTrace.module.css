@@ -1,0 +1,54 @@
+.traceItem {
+  align-items: start;
+  column-gap: 2em;
+  background-color: var(--background-color);
+
+  /* separator lines between items */
+  border-bottom: 1px solid var(--separator-color);
+
+  /* reserve space for border when item becomes active */
+  padding-left: 1px;
+}
+
+.traceItem.first {
+  /* reserve space for border when item becomes active */
+  border-top: 1px solid transparent;
+}
+
+.traceItem:hover {
+  /* The problem with highlighting on hover is that trace items contain a lot of information (text) that is harder to read if we change the background color */
+  /* background-color: var(--accent-opaque-color); */
+  background-color: var(--statusbar-bg-color);
+}
+
+.traceItem.beforeActive {
+  /* the item before the active item loses its bottom border */
+  border-bottom: 0;
+}
+
+.traceItem.active {
+  padding: 0;
+  border: 1px solid var(--accent-border-color);
+  /* background-color: var(--accent-opaque-color); */
+
+  /* box-shadow: inset 0px 0px 15px -5px rgba(0,0,0,0.4); */
+}
+
+.header {
+  align-items: center;
+  column-gap: 0.2em;
+}
+
+.namedComponent {
+  gap: 0.5em;
+  min-width: 15em;
+  justify-content: start;
+  /* flex-grow: 0; */
+}
+
+.init {
+}
+.intTransition {
+}
+.extTransition {
+}

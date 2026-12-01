@@ -251,9 +251,17 @@ export function useInteractiveSimulator(
   // when user presses <Tab>
   const onSkip = useCallback(() => {
     if (nextWakeup !== Infinity) {
+      performance.mark("append-start");
       jumpTimeToNextTimedTransition();
       const setTime = setInteractive.setTime._setShallow as Dispatch<SetStateAction<TimeMode>>;
       setTime(time => timeTravel(time, nextWakeup, now()));
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {   // or: setTimeout(…, 0) after the first rAF
+          performance.mark("append-painted");
+          performance.measure("append total", "append-start", "append-painted");
+          console.log(performance.getEntriesByType("measure").at(-1)?.duration);
+        });
+      });
     }
   }, [jumpTimeToNextTimedTransition, nextWakeup, setInteractive.setTime._setShallow, now]);
 

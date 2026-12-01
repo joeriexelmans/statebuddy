@@ -108,14 +108,14 @@ const SingleProperty = memo(function SingleProperty({i, state, property, isActiv
       <input
         className={error && "error" || ""}
         type="text"
-        style={{flexGrow: 1, backgroundColor: error ? 'var(--error-bg-color)' : undefined}}
+        style={{backgroundColor: error ? 'var(--error-bg-color)' : undefined}}
         value={
           property
           // .replaceAll('G', '□')
           // .replaceAll('F', '◇')
           // .replaceAll('X', '○')
         }
-        size={1}
+        size={4}
         onChange={e => setProperties(properties => properties.toSpliced(i, 1, e.target.value))} 
         placeholder='write MTL property...'
       />

@@ -205,6 +205,7 @@ export const MQTT = memo(function MQTT({state, setState, simulator, abstractSynt
         </Tooltip>
       </Hug>
       <input
+        type="text"
         placeholder="broker URL"
         style={{width: 40}}
         value={brokerUrl}
@@ -226,13 +227,20 @@ export const MQTT = memo(function MQTT({state, setState, simulator, abstractSynt
       </Hug>
       <ButtonGroup>
       <input
+        type="text"
         style={{width: 40}}
         placeholder="username"
         value={user}
         disabled={!authentication}
         onChange={e => setState.setUser(e.target.value)}
       />
-        <input style={{width: 40}} type={seePassword ? "text" : "password"} placeholder="password" value={password} disabled={!authentication} onChange={e => setState.setPassword(e.target.value)}/>
+        <input
+          style={{width: 40}}
+          type={seePassword ? "text" : "password"}
+          placeholder="password"
+          value={password}
+          disabled={!authentication}
+          onChange={e => setState.setPassword(e.target.value)}/>
         <Hug>
           <Tooltip tooltip="see password" align="right">
             <TwoStateButton active={seePassword} onClick={() => setState.setSeePassword(p => !p)}>
@@ -268,6 +276,7 @@ export const MQTT = memo(function MQTT({state, setState, simulator, abstractSynt
       <label style={{display: 'flex'}}>
         global prefix
         <input
+          type="text"
           value={baseTopic}
           onChange={e => setState.setBaseTopic(e.target.value)}
         />
@@ -382,6 +391,7 @@ function TopicView({topic, setTopic, client, clientStatus, baseTopic, onDelete, 
     <legend>
       <Label>
         <input
+          type="text"
           value={topic.prefix}
           placeholder="topic prefix"
           onChange={e => setTopic(t => ({...t, prefix: e.target.value}))}
@@ -498,6 +508,7 @@ function TopicView({topic, setTopic, client, clientStatus, baseTopic, onDelete, 
 function InputMapping({mapping, setMapping, events}: WithSetters<{mapping: Event2MQTTMapping}> & {events: Set<string>}) {
   return <Row style={{gap: 6}}>
     <input
+      type="text"
       style={{width: 0}}
       placeholder="topic suffix"
       value={mapping.requestName}
@@ -529,6 +540,7 @@ function OutputMapping({mapping, setMapping, events}: WithSetters<{mapping: Even
     </select>
     →
     <input
+      type="text"
       style={{width: 0}}
       placeholder="topic suffix"
       value={mapping.requestName}

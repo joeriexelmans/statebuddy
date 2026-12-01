@@ -235,6 +235,7 @@ export const InputEventsPanel = memo(function ShowInputEvents({
         >
           <Tooltip>
           <input
+            type="text"
             style={{flexGrow: 1}}
             placeholder="declare input event ..."
             value={declareTxt}
@@ -264,6 +265,7 @@ function SyntaxHighlightedInput({value, setValue, placeholder}: {value: string, 
   const width = (Math.max(placeholder.length, value.length) +0.5)+'ch';
   return <Overlay background={value && <PreSyntaxHiglighted txt={value}/>}>
     <input
+      type="text"
       style={{
         ...codeStyle,
         width,

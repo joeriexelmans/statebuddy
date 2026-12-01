@@ -1,55 +1,49 @@
 // In this module, React components for rendering DEVS execution traces that contain Statechart execution steps.
 
-import styles from "./Trace.module.css";
+import { Col, Hug, Row } from "@/frontend/layout/Core";
 import { actionLangValToText } from "@/languages/actionlang/prettyprinter";
-import { TraceBigStep, TraceFairStep, TraceSmallStep, TraceExit, TraceEnter, TraceAction, TraceInit } from "@/languages/statecharts/interpreter/trace_types";
-import { PropsWithChildren, ReactNode, useState } from "react";
-import { EventParam, InitCause, InputCause, TimerCause } from "./Common";
-import { SC2DEVSState } from "@/languages/statecharts/sc2devs";
-import { DEVSTrace } from "@/languages/devs/trace";
-import { jsonDeepEqual } from "@/util/is_equal";
-import { RT_Event } from "@/languages/statecharts/interpreter/runtime_types";
 import { RaisedEvent } from "@/languages/devs/devs_types";
-import { AbstractSyntax, stateDescription } from "@/languages/statecharts/abstract_syntax";
-import { MyDetails } from "../Components/MyDetails";
-import { Row } from "@/frontend/layout/Core";
+import { DEVSTrace } from "@/languages/devs/trace";
+import { stateDescription } from "@/languages/statecharts/abstract_syntax";
+import { RT_Event } from "@/languages/statecharts/interpreter/runtime_types";
+import { TraceAction, TraceBigStep, TraceEnter, TraceExit, TraceFairStep, TraceInit, TraceSmallStep } from "@/languages/statecharts/interpreter/trace_types";
+import { SC2DEVSState } from "@/languages/statecharts/sc2devs";
+import { jsonDeepEqual } from "@/util/is_equal";
+import { MyDetails, MyDetailsProps } from "../Components/MyDetails";
+import { EventParam, InitCause, InputCause, TimerCause } from "./Common";
+import classes from "./SC2DEVSTrace.module.css";
+import styles from "./Trace.module.css";
 
-export function SCInitializationTrace({init}: {init: TraceInit}) {
-  const [open, setOpen] = useState(false);
-  return <TraceList>
-    <li><MyDetails {...{open, setOpen}}><>
-      <summary>
-        <div style={{display: 'inline-block'}}>
-          <Row>
-            <InitCause/>
-          </Row>
-        </div>
-      </summary>
-      <SCEntered entered={init.enteredRoot} />
-    </></MyDetails></li>
-    {init.fairSteps.map((step, i) => <li key={i}><SCFairStep fairstep={step}/></li>)}
-  </TraceList>;
+export function SCInitializationTrace({init, open, setOpen}: {init: TraceInit} & MyDetailsProps) {
+  return <Col>
+    <MyDetails
+      className={classes.scMicrosteps}
+      {...{open, setOpen}}
+      summary={<InitCause/>}
+    >
+      <Row className={classes.enter}>enter <SCEntered entered={init.enteredRoot} /></Row>
+    </MyDetails>
+    {init.fairSteps.map((step, i) => <Row key={i}><SCFairStep fairstep={step} open={open} setOpen={setOpen}/></Row>)}
+  </Col>;
 }
 
-export function SCBigStepTrace({bigstep}: {bigstep: TraceBigStep}) {
-  return <div>
-    <TraceList>
-      {bigstep.fairSteps.map((step, i) => <li key={i}><SCFairStep fairstep={step}/></li>)}
-    </TraceList>
-  </div>;
+export function SCBigStepTrace({bigstep, open, setOpen}: {bigstep: TraceBigStep} & MyDetailsProps) {
+  return <>
+    <Col>
+      {bigstep.fairSteps.map((step, i) => <Row key={i}><SCFairStep fairstep={step} open={open} setOpen={setOpen}/></Row>)}
+    </Col>
+  </>;
 }
 
-function SCFairStep({fairstep}: {fairstep: TraceFairStep}) {
-  const [open, setOpen] = useState(false);
-  return <MyDetails {...{open, setOpen}}><>
-    <summary>
-      <div style={{display: 'inline-block'}}>
-        <ShowRTEvent rt_event={fairstep.event}/>
-      </div>
-    </summary>
-    <TraceList>
-      {fairstep.fired.map((fired, i) => <li key={i}><SCFiredTransition fired={fired}/></li>)}
-    </TraceList>
+function SCFairStep({fairstep, open, setOpen}: {fairstep: TraceFairStep} & MyDetailsProps) {
+  return <MyDetails
+    className={classes.scMicrosteps}
+    {...{open, setOpen}}
+    summary={<ShowRTEvent rt_event={fairstep.event}/>}
+  ><>
+    <>
+      {fairstep.fired.map((fired, i) => <Row key={i}><SCFiredTransition fired={fired}/></Row>)}
+    </>
   </></MyDetails>;
 }
 
@@ -69,44 +63,47 @@ function SCFiredTransition({fired}: {fired: TraceSmallStep}) {
     <div style={greyStyle}>
       fire {stateDescription(fired.transition.src)} → {stateDescription(fired.transition.tgt)}
     </div>
-    <TraceList>
-      <li><SCExited exited={fired.exited} /></li>
-      {fired.transitionActions.map((action, i) => <li key={i}><SCExecutedAction action={action} /></li>)}
-      <li><SCEntered entered={fired.entered} /></li>
-    </TraceList>
+    <Col className={classes.tree}>
+      <Row className={classes.exit}>exit <SCExited exited={fired.exited} /></Row>
+      <Col>{fired.transitionActions.map((action, i) => <Row key={i}><SCExecutedAction action={action} /></Row>)}</Col>
+      <Row className={classes.enter}>enter <SCEntered entered={fired.entered} /></Row>
+    </Col>
   </div>;
 }
 
 function SCExited({exited}: {exited: TraceExit}) {
-  return <div>
-    <div style={greyStyle}>
-      exit <span style={{}}>{stateDescription(exited.state)}</span>
-    </div>
-    <TraceList>
-      <li>{exited.childrenExited.map(child => <SCExited exited={child} key={child.state.uid}/>)}</li>
-      {exited.exitActions.map((action, i) => <li key={i}><SCExecutedAction action={action} /></li>)}
-    </TraceList>
-  </div>;
+  const children = exited.childrenExited.map(child => <SCExited exited={child} key={child.state.uid}/>);
+  return <Hug><Col>
+    <Row style={greyStyle}>
+      {stateDescription(exited.state)}
+    </Row>
+    <Col className={classes.tree}>
+      {children}
+      {exited.exitActions.map((action, i) => <Row key={i}><SCExecutedAction action={action} /></Row>)}
+    </Col>
+  </Col></Hug>;
 }
 
+
 function SCEntered({entered}: {entered: TraceEnter}) {
-  return <div>
-    <div style={greyStyle}>
-    enter <span style={{}}>{stateDescription(entered.state)}</span>
-    </div>
-    <TraceList>
-      {entered.enterActions.map((action, i) => <li key={i}><SCExecutedAction action={action} /></li>)}
-      <li>{entered.childrenEntered.children.map(child => <SCEntered entered={child} key={child.state.uid}/>)}</li>
-    </TraceList>
-  </div>;
+  const children = entered.childrenEntered.children.map(child => <SCEntered entered={child} key={child.state.uid}/>);
+  return <Hug><Col>
+    <Row style={greyStyle}>
+      {stateDescription(entered.state)}
+    </Row>
+    <Col className={classes.tree}>
+      {entered.enterActions.map((action, i) => <Row key={i}><SCExecutedAction action={action} /></Row>)}
+      {children}
+    </Col>
+  </Col></Hug>;
 }
 
 function SCExecutedAction({action}: {action: TraceAction}) {
   if (action.kind === "assigned") {
-    return <>assign {action.variableName} ← {actionLangValToText(action.value)}</>;
+    return <Row className={classes.assign}>assign {action.variableName} ← {actionLangValToText(action.value)}</Row>;
   }
   else {
-    return <>raise <SCRaisedEvent action={action}/></>
+    return <Row className={classes.raise}>raise <SCRaisedEvent action={action}/></Row>
   }
 }
 
@@ -144,12 +141,6 @@ function SCRaisedEvent({action}: {action: RaisedEvent & {kind: "raisedOutput" | 
 const hiddenListStyle = {
   listStyleType: 'none',
   paddingLeft: 10,
-}
-
-function TraceList({children}: PropsWithChildren<{}>) {
-  return <ol style={hiddenListStyle}>
-    {children}
-  </ol>;
 }
 
 // An 'output step' is when a Statechart performs an intTransition immediately after handling an input event (extTransition), with the purpose of only outputting some events.

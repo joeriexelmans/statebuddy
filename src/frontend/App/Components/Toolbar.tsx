@@ -1,6 +1,6 @@
 import { Children, HTMLAttributes, PropsWithChildren } from "react";
 
-import styles from "./Toolbar.module.css";
+import classes from "./Toolbar.module.css";
 import { Hug, Row } from "@/frontend/layout/Core";
 
 type ToolbarProps = PropsWithChildren<HTMLAttributes<HTMLDivElement>> & {
@@ -36,10 +36,12 @@ export function ButtonGroup({hug, children, style, ...rest}: ToolbarProps) {
   </Row>
 }
 
+// What I call a 'Toolbar' is really just a wrapping Row with wide gaps between its elements...
 // A row of (typically) button groups with gaps in between the groups.
 // Will wrap where the gaps are.
 export function Toolbar({hug, spread, children, style, ...rest}: ToolbarProps & {spread?: boolean}) {
   return <Row
+    className={classes.toolbar}
     style={{
       flexGrow: hug ? 0 : undefined,
       justifyContent: spread ? 'space-between' : undefined,

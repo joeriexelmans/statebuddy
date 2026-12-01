@@ -80,8 +80,8 @@
   border: 1px solid var(--separator-color);
 }
 
-.App input:focus, .App textarea:focus {
-  outline: 2px solid rgb(0, 176, 147);
+.App input[type="text"]:focus, .App input[type="password"]:focus, .App textarea:focus {
+  outline: 2px solid light-dark(var(--accent-border-color), rgb(0, 176, 147));
 }
 
 .App button,
@@ -179,8 +179,12 @@
 }
 
 .shadowBelow {
-  box-shadow: 0 -10px 10px 10px rgba(0, 0, 0, 0.4);
+  box-shadow: 0px 5px 10px -5px rgba(0,0,0,0.4);
   z-index: 1;
+}
+.shadowAbove {
+  box-shadow: 0px -5px 10px -5px rgba(0,0,0,0.4);
+  z-index: 2;
 }
 
 .statusBar {

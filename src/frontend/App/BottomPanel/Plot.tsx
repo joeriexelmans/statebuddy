@@ -76,7 +76,7 @@ export const Plot = memo(function Plot({visible, setVisible, prepped, trace, dis
     return path;
   }
 
-  const currentTimeSvgX = toSVGcoords(currentItemSimTime);
+  // const currentTimeSvgX = toSVGcoords(currentItemSimTime);
 
   const markerEveryXMs = Math.max(250*2**Math.ceil(Math.log2(endOfTime/1000/30/width*2000)), 250);
   const labelEveryXMarkers = 2;

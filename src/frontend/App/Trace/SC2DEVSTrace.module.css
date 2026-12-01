@@ -1,0 +1,22 @@
+.scMicrosteps {
+  /* remove border that was added by <MyDetails> */
+  border: 0;
+}
+
+.tree {
+  align-items: start;
+  padding-left: 0.8em;
+  flex-wrap: wrap;
+  gap: 0.2em;
+  border-left: 1px dotted var(--separator-color);
+}
+
+.tree:hover {
+  border-left: 1px solid var(--separator-color);
+}
+
+.enter, .exit, .raise, .assign {
+  column-gap: 0.5em;
+  align-items: start;
+}
+

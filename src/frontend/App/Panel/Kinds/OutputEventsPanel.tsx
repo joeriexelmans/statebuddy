@@ -7,6 +7,7 @@ import { WithSetters } from "../../../util/partial_setter";
 import { TwoStateButton } from "@/frontend/App/Components/TwoStateButton";
 import { Toolbar } from "@/frontend/App/Components/Toolbar";
 import { EventTrigger } from "@/languages/statecharts/text/abstract_syntax";
+import { Hug, Row } from "@/frontend/layout/Core";
 
 
 type ShowOutputEventsProps = {
@@ -21,7 +22,7 @@ export function OutputEventsPanel({outputEvents, declaredOutputs, setDeclaredOut
     const isDeclared = declaredOutputs.some(o => o === eventName);
     const declare = () => setDeclaredOutputs(os => [...os, eventName]);
     const undeclare = () => setDeclaredOutputs(os => os.filter(event => event !== eventName))
-    return <div key={eventName}>
+    return <Row key={eventName}><Hug>
       {isDeclared
         ? <Tooltip tooltip={<>unpin output event<br/>(don't keep output event if it doesn't occur in the Statechart model)</>} align='left'>
             <Toolbar>
@@ -39,6 +40,6 @@ export function OutputEventsPanel({outputEvents, declaredOutputs, setDeclaredOut
           {eventName}
         </div>
       </Tooltip>
-    </div>;
+    </Hug></Row>;
   });
 }

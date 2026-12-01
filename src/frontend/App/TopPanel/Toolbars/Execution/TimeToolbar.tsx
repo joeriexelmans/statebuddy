@@ -72,6 +72,7 @@ export function TimeToolbar({interactive, setInteractive, simulator, showKeys, d
               : "are we there yet?"}
             />
           <input
+            type="text"
             disabled={!currentTraceItem}
             value={formattedDisplayTime}
             readOnly={true}
@@ -85,6 +86,7 @@ export function TimeToolbar({interactive, setInteractive, simulator, showKeys, d
           <Label>
             <AccessAlarmIcon fontSize="small"/>
             <input
+              type="text"
               disabled={!currentTraceItem}
               value={formatTime(nextWakeup)}
               readOnly={true}

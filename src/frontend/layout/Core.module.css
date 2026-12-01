@@ -8,10 +8,14 @@
   box-sizing: border-box;
   align-items: inherit;
   flex-direction: inherit;
+  /* justify-content: inherit; */
 }
 .layoutBuddy input[type="checkbox"] {
   /* growing checkboxes don't make sense */
   flex: 0 0 auto;
+}
+.layoutBuddy summary > * {
+  display: inline-flex;
 }
 
 /* For all the other classes, I prepend .layoutBuddy to them to give them a higher CSS specificity! */

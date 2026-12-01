@@ -84,6 +84,7 @@ const PlantForm = memo(function PlantForm({name, type, onNameChange, onDelete}: 
     {/* <div>{type}</div> */}
     <Tooltip tooltip="human-readable name for the plant" align="left">
       <input
+        type="text"
         value={name}
         onChange={e => onNameChange(e.target.value)}
         style={{fontStyle: 'italic', flexGrow: 1}}

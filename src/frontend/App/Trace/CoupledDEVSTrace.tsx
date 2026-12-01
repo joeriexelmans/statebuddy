@@ -6,12 +6,11 @@ import { actionLangValToText } from "@/languages/actionlang/prettyprinter";
 import { RuntimeError } from "@/languages/statecharts/interpreter/interpreter";
 import { TraceInit } from "@/languages/statecharts/interpreter/trace_types";
 import NotInterestedIcon from '@mui/icons-material/NotInterested';
-import { Dispatch, memo, SetStateAction, useEffect } from "react";
+import { Dispatch, HTMLAttributes, memo, Profiler, ReactNode, SetStateAction, useEffect, useLayoutEffect, useState } from "react";
 import { AbstractSyntax } from "../../../languages/statecharts/abstract_syntax";
 import { TimeMode } from "../time";
 import { formatTime } from "@/util/format_time";
 import { objectsEqual } from "@/util/is_equal";
-import { Column } from "../Components/Column";
 import { StatusType } from "../Components/StatusIndicator";
 import { Tooltip } from "../Components/Tooltip";
 import { PlantsState } from "../migrations/v1_types";
@@ -24,7 +23,9 @@ import { RaisedEvent } from "@/languages/devs/devs_types";
 import { useDetectChange2 } from "@/hooks/useDetectChange";
 import { StateBuddyTraceState, CoupledState } from "@/frontend/hooks/useInteractiveSimulator";
 import { PropertyTrace } from "@/mtl-checker/mtl_types";
-import { Row } from "@/frontend/layout/Core";
+import { Col, Hug, Row } from "@/frontend/layout/Core";
+import { Toolbar } from "../Components/Toolbar";
+import classes from "./CoupledDEVSTrace.module.css";
 
 type TraceProps = {
   currentTrace: StateBuddyTraceState,
@@ -39,131 +40,113 @@ type TraceProps = {
   plantsState: PlantsState,
 }
 
-// Things are a bit funny here. We want to render the execution history of our Statechart, but we have a Coupled DEVS trace containing all the steps made by both the Statechart and the plant(s). We offer the user to hide steps made by the plant(s).
-export const CoupledDEVSTrace = memo(function CoupledDEVSTrace({
-  currentTrace,
-  selectItem,
-  setTime,
-  traceView: {
-    autoScroll,
-  },
-  propertyTrace,
-  plantsState,
-}: TraceProps) {
-  // Auto-scroll when trace item changes
-  useEffect(() => {
-    if (autoScroll) {
-      // because effects run *after* re-render, we should find our possibly newly added trace item with the following querySelector:
-      const el = document.querySelector(`#traceItem-${currentTrace.idx}`);
-      el?.scrollIntoView({
-        block: "nearest",
-        behavior: "smooth",
-        // @ts-ignore
-        container: "nearest", // <-- only scroll the innermost scrollable view - not supported in FF :(
-      });
-    }
-  }, [currentTrace.idx]);
+// function onRender(id, phase, actualDuration, baseDuration, startTime, commitTime) {
+//   console.log(`${id} ${phase}: render ${actualDuration.toFixed(2)}ms`);
+// }
 
-  let j=0;
-  return <div>
-    {currentTrace.trace.map((item, i) => {
-      const prevItem = currentTrace.trace[i-1];
+// // Things are a bit funny here. We want to render the execution history of our Statechart, but we have a Coupled DEVS trace containing all the steps made by both the Statechart and the plant(s). We offer the user to hide steps made by the plant(s).
+// export const CoupledDEVSTrace = memo(function CoupledDEVSTrace({
+//   currentTrace,
+//   selectItem,
+//   setTime,
+//   traceView: {
+//     autoScroll,
+//   },
+//   propertyTrace,
+//   plantsState,
+// }: TraceProps) {
+//   // Auto-scroll when trace item changes
+//   useEffect(() => {
+//     if (autoScroll) {
+//       // because effects run *after* re-render, we should find our possibly newly added trace item with the following querySelector:
+//       const el = document.querySelector(`#traceItem-${currentTrace.idx}`);
+//       el?.scrollIntoView({
+//         block: "nearest",
+//         behavior: "smooth",
+//         // @ts-ignore
+//         container: "nearest", // <-- only scroll the innermost scrollable view - not supported in FF :(
+//       });
+//     }
+//   }, [currentTrace.idx]);
 
-      let satisfied;
-      [j, satisfied] = lookupPropertyStatus(item.simtime, propertyTrace || [], j);
-      let propertyStatus: StatusType = "pending";
-      if (satisfied !== null && satisfied !== undefined) {
-        propertyStatus = (satisfied ? "ok" : "nok");
-      }
+//   let j=0;
+//   return (
+//     <Profiler id="table" onRender={onRender}>
+//   <table>
+//     <tbody>
+//     {currentTrace.trace.map((item, i) => {
+//       const prevItem = currentTrace.trace[i-1];
 
-      return <div
-          key={i}
-          id={`traceItem-${i}`}
-          className={styles.traceItem
-                    + ' ' + ((currentTrace.idx === i) ? styles.active : "")
-                    }
-          onMouseDown={e => {
-            if (e.button === 0) {
-              selectItem(i);
-              setTime(prev => ({kind: "paused", simtime: item.simtime, scale: prev.scale}));
-            }
-          }}
-        >
-        <div style={{display: 'flex', gap: '1em'}}>
-          <div style={{minWidth: 22, textAlign: 'right'}}>#{i}</div>
-          <CoupledDEVSTraceItem
-            item={item}
-            prevItem={prevItem}
-            status={propertyStatus}
-            plantsState={plantsState}
-          />
-        </div>
-      </div>;
-    })}
-  </div>;
-}, objectsEqual);
+//       let satisfied;
+//       [j, satisfied] = lookupPropertyStatus(item.simtime, propertyTrace || [], j);
+//       let propertyStatus: StatusType = "pending";
+//       if (satisfied !== null && satisfied !== undefined) {
+//         propertyStatus = (satisfied ? "ok" : "nok");
+//       }
 
-function lookupPropertyStatus(simtime: number, propertyTrace: PropertyTrace, startAt=0): [number, boolean | undefined] {
-  let i = startAt;
-  while (i >= 0 && i < propertyTrace.length) {
-    const [timestamp] = propertyTrace[i];
-    if (timestamp === simtime) {
-      // exact match
-      break;
-    }
-    else if (timestamp > simtime) {
-      i--;
-      // too far
-      break;
-    }
-    // continue...
-    i++;
-  }
-  i = Math.min(i, propertyTrace.length-1);
-  return [i, propertyTrace[i] && propertyTrace[i][1]];
-}
+//       return <tr
+//           key={i}
+//           id={`traceItem-${i}`}
+//           className={styles.traceItem
+//                     + ' ' + ((currentTrace.idx === i) ? styles.active : "")
+//                     }
+//           style={{alignItems: 'center'}}
+//           onMouseDown={e => {
+//             if (e.button === 0) {
+//               selectItem(i);
+//               setTime(prev => ({kind: "paused", simtime: item.simtime, scale: prev.scale}));
+//             }
+//           }}
+//         >
+//         <>
+//           <CoupledDEVSTraceItem
+//             item={item}
+//             prevItem={prevItem}
+//             status={propertyStatus}
+//             plantsState={plantsState}
+//           />
+//         </>
+//       </tr>;
+//     })}
+//     </tbody>
+//   </table>
+//   </Profiler>
+//   );
+// }, objectsEqual);
 
-function TraceItemHeader({status, simtime, isOutputStep}: {status: StatusType, simtime: number, isOutputStep: boolean}) {
-  return <>
-    {/* property check result */}
-    <div style={{visibility: isOutputStep ? "hidden" : undefined}}>
-      <PropertyStatusIndicator status={status}/>
-    </div>
 
-    {/* timestamp */}
-    <div style={{minWidth: 38, textAlign: 'center'}}>
-      <Tooltip align="left" tooltip={isOutputStep ? "In the previous step, a DEVS component wanted to output events while making an external transition (not possible in DEVS). Therefore, in this step, the same component makes an internal transition to output those events." : "timestamp"}>
-        <div style={{textAlign: 'right'}}>
-          {isOutputStep ? '└─>' : formatTime(simtime)}
-        </div>
-      </Tooltip>
-    </div>
-  </>;
-}
-
-function lookupName(plantsState: PlantsState, plantId: string) {
-  return plantsState.plants.find(({id}) => id === plantId)?.name || plantId;
-}
 
 type ThingsToPassOn = {
+  i: number,
   plantsState: PlantsState,
 }
 
-const CoupledDEVSTraceItem = memo(function CoupledDEVSTraceItem({item, prevItem, status, ...thingsToPassOn}: {
+export const CoupledDEVSTraceItem = memo(function CoupledDEVSTraceItem({isActive, item, prevItem, propertyTrace, i, plantsState, className, ...rest}: {
+  isActive: boolean,
   item: DEVSTraceItem<CoupledState, RaisedEvent>,
   prevItem: DEVSTraceItem<CoupledState, RaisedEvent>,
-  status: StatusType,
-} & ThingsToPassOn) {
-  const commonArgs = {status, ...thingsToPassOn};
+  propertyTrace?: PropertyTrace,
+} & ThingsToPassOn & HTMLAttributes<HTMLDivElement>) {
+  let j, satisfied;
+  [j, satisfied] = lookupPropertyStatus(item.simtime, propertyTrace || [], j);
+  let status: StatusType = "pending";
+  if (satisfied !== null && satisfied !== undefined) {
+    status = (satisfied ? "ok" : "nok");
+  }
+  const commonArgs = {status, i, plantsState};
+  let domNode: ReactNode;
   if (item.kind === "init") {
-    return <CoupledDEVSInitialization item={item} {...commonArgs} />;
+    domNode = <CoupledDEVSInitialization item={item} {...commonArgs} />;
   }
   else if (item.kind === "intTransition") {
-    return <CoupledDEVSInternalTransition item={item} prevItem={prevItem} {...commonArgs} />;
+    domNode = <CoupledDEVSInternalTransition item={item} prevItem={prevItem} {...commonArgs} />;
   }
   else if (item.kind === "extTransition") {
-    return <CoupledDEVSExternalTransition item={item} prevItem={prevItem} {...commonArgs} />;
+    domNode = <CoupledDEVSExternalTransition item={item} prevItem={prevItem} {...commonArgs} />;
   }
+  return <Row className={classes.traceItem + ' ' + (isActive ? classes.active : '') + ' ' + className} {...rest}>
+    {domNode}
+  </Row>
 }, objectsEqual); // <-- just a shallow comparison already saves us a lot of re-renders
 
 // DEVS components can be statechart instances (white-box -> we show microsteps), or generic (black-box)
@@ -192,33 +175,35 @@ function DEVSRuntimeError({error}: {error: RuntimeError}) {
   </>;
 }
 
-function CoupledDEVSInitialization({item, status, plantsState}: {
+function CoupledDEVSInitialization({i, item, status, plantsState}: {
   item: DEVSTraceItemInit<CoupledState>,
   status: StatusType,
 } & ThingsToPassOn) {
+  const [open, setOpen] = useState(false);
   // just show the initialization of every component:
   return <>
-    <TraceItemHeader isOutputStep={false} simtime={0} status={status} />
+    <TraceItemHeader i={i} isOutputStep={false} simtime={0} status={status} />
     {Object.entries(item.newState).map(([componentId, componentTrace]) => {
       const componentTraceItem = componentTrace.at(-1)!;
       const error = getRuntimeError(componentTraceItem);
       const plant = plantsState.plants.find(({id}) => id === componentId);
       const componentDisplayName = plant?.name || componentId;
       const statechart = isComponentStatechart(componentId, plantsState);
-      return <Row key={componentId}>
-        <div>{componentDisplayName}</div>
-        <Column>
-          {error && <DEVSRuntimeError error={error} />
-                 || (statechart && <SCInitializationTrace init={componentTraceItem.newState.state as TraceInit}/>
-                                || <InitCause/>)}
-        </Column>
-      </Row>;
+      return <Hug key={componentId} className={classes.init}>
+        <Row className={classes.namedComponent}>
+          <Hug>{componentDisplayName}</Hug>
+            {error && <DEVSRuntimeError error={error} />
+                   || statechart && <SCInitializationTrace init={componentTraceItem.newState.state as TraceInit} {...{open, setOpen}}/>
+                   || <InitCause/>
+            }
+        </Row>
+      </Hug>;
     })}
   </>;
 }
 
 // An internal transition step made by Coupled DEVS
-function CoupledDEVSInternalTransition({item, prevItem, status, plantsState}: {
+function CoupledDEVSInternalTransition({i, item, prevItem, status, plantsState}: {
   item: DEVSTraceItemIntTransition<CoupledState, RaisedEvent>,
   prevItem: DEVSTraceItem<CoupledState, RaisedEvent>,
   status: StatusType,
@@ -231,25 +216,29 @@ function CoupledDEVSInternalTransition({item, prevItem, status, plantsState}: {
   const isOutputStep = Boolean(blessedStatechart && isSCOutputStep(blessedTrace));
   const error = getRuntimeError(blessedItem);
 
+  const [open, setOpen] = useState(false);
+
   return <>
     {/* header */}
-    <TraceItemHeader isOutputStep={isOutputStep} simtime={item.simtime} status={status}/>
+    <TraceItemHeader i={i} isOutputStep={isOutputStep} simtime={item.simtime} status={status}/>
 
     {/* first we show the component that made the intTransition */}
-    <Row>
-      <div>{lookupName(plantsState, componentMadeIntTransition)}</div>
-      {error && <DEVSRuntimeError error={error} />
-             || <>
-                  {blessedStatechart && <SCBigStepTrace bigstep={blessedItem.newState.state}/>
-                                     || <TimerCause/>}
-                  <Column>
-                    {blessedItem.outputEvents.map((o, i) => <DEVSRaisedOutputEvent key={i} event={o}/>)}
-                  </Column>
-                </>}
-    </Row>
+    <Hug className={classes.intTransition}>
+      <Row className={classes.namedComponent}>
+        <Hug>{lookupName(plantsState, componentMadeIntTransition)}</Hug>
+        {error && <DEVSRuntimeError error={error} />
+              || <>
+                    {blessedStatechart && <Hug><SCBigStepTrace bigstep={blessedItem.newState.state} {...{open, setOpen}}/></Hug>
+                                        || <Hug><TimerCause/></Hug>}
+                    <Hug><Col>
+                      {blessedItem.outputEvents.map((o, i) => <DEVSRaisedOutputEvent key={i} event={o}/>)}
+                    </Col></Hug>
+                  </>}
+      </Row>
+    </Hug>
 
     {/* then we show the components that made an extTransition */}
-    <DEVSExternalTransitions
+    <DEVSExternalTransitions i={i}
       components={Object.entries(item.newState).filter(([componentId, componentTrace]) => {
         if (componentId === componentMadeIntTransition) {
           // we've already rendered this one
@@ -266,6 +255,26 @@ function CoupledDEVSInternalTransition({item, prevItem, status, plantsState}: {
   </>;
 }
 
+function CoupledDEVSExternalTransition({i, item, prevItem, status, ...rest}: {
+  item: DEVSTraceItemExtTransition<CoupledState, RaisedEvent>,
+  prevItem: DEVSTraceItem<CoupledState, RaisedEvent>,
+  status: StatusType,
+} & ThingsToPassOn) {
+  const components = whoMadeExtTransition([prevItem, item]);
+  return <>
+    <TraceItemHeader i={i} isOutputStep={false} simtime={item.simtime} status={status} />
+    {(components.length > 0)
+      ? <DEVSExternalTransitions i={i} components={components} {...rest} />
+      // if there was an extTransition, but no component made extTransition, just display the (ignored) bag of inputs:
+      : 
+          <Tooltip tooltip="External inputs were received, but all components ignored it.">
+            <NotInterestedIcon fontSize="small"/>
+            {item.bagOfInputs.map((e, i) => <InputCause key={`${i}-${e.name}`} e={e}/>)}
+          </Tooltip>
+    }
+  </>;
+}
+
 function DEVSRaisedOutputEvent({event: {name, param}}: {event: RaisedEvent}) {
   return <Tooltip tooltip='output event' align='left'>
     <div className={styles.outputEvent} >
@@ -276,41 +285,41 @@ function DEVSRaisedOutputEvent({event: {name, param}}: {event: RaisedEvent}) {
   </Tooltip>
 }
 
+
 function DEVSExternalTransitions({components, plantsState}: {
   components: [string, DEVSTrace<any, any>][],
 } & ThingsToPassOn) {
+  const [open, setOpen] = useState(false);
   return components.map(([componentId, componentTrace]) => {
     const item = componentTrace.at(-1)! as DEVSTraceItemExtTransition<any, any>;
     const statechart = isComponentStatechart(componentId, plantsState);
     const error = getRuntimeError(item);
-    return <Row key={componentId}>
-      <div>{lookupName(plantsState, componentId)}</div>
-      {error && <DEVSRuntimeError error={error} />
-             || (statechart && <SCBigStepTrace bigstep={item.newState.state}/>
-                            || item.bagOfInputs.map(e => <InputCause e={e}/>))}
-    </Row>
+    return <Hug key={componentId} >
+      <Row className={classes.namedComponent}>
+        <Hug>{lookupName(plantsState, componentId)}</Hug>
+        {error && <DEVSRuntimeError error={error} />
+              || (statechart && <SCBigStepTrace bigstep={item.newState.state} {...{open, setOpen}}/>
+                              || item.bagOfInputs.map(e => <InputCause e={e}/>))}
+      </Row>
+    </Hug>
   });
 }
 
-function CoupledDEVSExternalTransition({item, prevItem, status, ...rest}: {
-  item: DEVSTraceItemExtTransition<CoupledState, RaisedEvent>,
-  prevItem: DEVSTraceItem<CoupledState, RaisedEvent>,
-  status: StatusType,
-} & ThingsToPassOn) {
-  const components = whoMadeExtTransition([prevItem, item]);
-  return <>
-    <TraceItemHeader isOutputStep={false} simtime={item.simtime} status={status} />
-    {(components.length > 0)
-      ? <DEVSExternalTransitions components={components} {...rest} />
-      // if there was an extTransition, but no component made extTransition, just display the (ignored) bag of inputs:
-      : <Column>
-          <Tooltip tooltip="External inputs were received, but all components ignored it.">
-            <NotInterestedIcon fontSize="small"/>
-            {item.bagOfInputs.map((e, i) => <InputCause key={`${i}-${e.name}`} e={e}/>)}
-          </Tooltip>
-        </Column>
-    }
-  </>;
+function TraceItemHeader({i, status, simtime, isOutputStep}: {i: number, status: StatusType, simtime: number, isOutputStep: boolean}) {
+  return <Hug className={classes.header}>
+    <div style={{width: 20}}>
+      {!isOutputStep && <PropertyStatusIndicator status={status}/>}
+    </div>
+    <div style={{minWidth: 40, textAlign: 'right'}}>#{i}</div>
+    {/* property check result */}
+
+    {/* timestamp */}
+    <Tooltip align="left" tooltip={isOutputStep ? "output events from previous step" : "timestamp"}>
+      <Row style={{minWidth: 60, justifyContent: 'right'}}>
+        {isOutputStep ? '└─>' : formatTime(simtime)}
+      </Row>
+    </Tooltip>
+  </Hug>;
 }
 
 function getRuntimeError(item: DEVSTraceItem<any, any>): (RuntimeError | undefined) {
@@ -318,4 +327,28 @@ function getRuntimeError(item: DEVSTraceItem<any, any>): (RuntimeError | undefin
   if (e instanceof RuntimeError) {
     return e;
   }
+}
+
+function lookupName(plantsState: PlantsState, plantId: string) {
+  return plantsState.plants.find(({id}) => id === plantId)?.name || plantId;
+}
+
+function lookupPropertyStatus(simtime: number, propertyTrace: PropertyTrace, startAt=0): [number, boolean | undefined] {
+  let i = startAt;
+  while (i >= 0 && i < propertyTrace.length) {
+    const [timestamp] = propertyTrace[i];
+    if (timestamp === simtime) {
+      // exact match
+      break;
+    }
+    else if (timestamp > simtime) {
+      i--;
+      // too far
+      break;
+    }
+    // continue...
+    i++;
+  }
+  i = Math.min(i, propertyTrace.length-1);
+  return [i, propertyTrace[i] && propertyTrace[i][1]];
 }

@@ -57,9 +57,15 @@ export function BottomPanel({
             // + ' ' + styles.bottom
             + ' ' + (errors.length ? appStyles.error : ""
           )}
-          style={{alignItems: 'end'}}>
-      <MyDetails open={errorsExpanded} setOpen={setErrorsExpanded}>
-        <summary>{errors.length} errors</summary>
+          // style={{alignItems: 'start'}}
+    >
+      <MyDetails
+        open={errorsExpanded}
+        setOpen={setErrorsExpanded}
+        summary={<>
+          {errors.length} errors
+        </>}
+      >
         <Col style={{maxHeight: '20vh', overflow: 'auto'}}>
         {errors.map(({message, shapes}, i)=>
           <Row

@@ -481,6 +481,7 @@ export function makeBigStep(rtconfig: RuntimeConfiguration, simtime: number, eve
     ...rtconfig,
     environment: rtconfig.environment.set("_simtime", simtime, {kind: "state", thing: statechart.root}),
   };
+  // console.log('input event', event, rtconfig.mode);
   [fired, rtconfig] = fairStep(simtime, rtconfig, event, statechart, statechart.root);
   let steps;
   [steps, rtconfig] = handleInternalEvents(simtime, rtconfig, getRaisedEvents(fired, "raisedInternal"), statechart);
@@ -503,6 +504,7 @@ export function handleInternalEvents(simtime: number, rtconfig: RuntimeConfigura
     // const next = remaining.shift()!; // get next event
     const event = {...next, kind: "event" as const};
     let fired;
+    // console.log('internal event', event, rtconfig.mode);
     [fired, rtconfig] = fairStep(simtime, rtconfig, event, statechart, statechart.root);
     // the just-performed fair step may add new internal events:
     remaining = [...remaining, ...getRaisedEvents(fired, "raisedInternal")];
@@ -528,6 +530,8 @@ function resolveHistory(tgt: AbstractState, history: RT_History): Set<string> {
 }
 
 function fire(simtime: number, rt: RuntimeConfiguration, transition: Transition, label: TransitionLabel): [RuntimeConfiguration, TraceSmallStep] {
+  // console.log('will fire', transition);
+
   const scope = {kind: "transition" as const, thing: transition};
 
   let exited, entered;

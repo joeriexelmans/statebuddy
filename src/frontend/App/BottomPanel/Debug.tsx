@@ -62,6 +62,7 @@ export function DebugPanel({
           cell size
           {/* &nbsp; */}
           <input
+            type="text"
             disabled={true}
             value={GRID_CELL_SIZE}
             readOnly={true}

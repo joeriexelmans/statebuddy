@@ -199,7 +199,7 @@ export function PersistentApp({appState, setAppState}: WithSetters<{appState: Ap
               setAppState={setAppState as Dispatch<SetStateAction<AppState>>}
               modelSize={modelSize}
             />
-          : <div style={{flexGrow: 1, alignSelf: 'stretch', width: '100%'}}>Loading ...</div>
+          : <div>Restoring state ...</div>
     }
   </div>
 }

@@ -1,0 +1,19 @@
+.myDetails {
+  border-bottom: 1px solid var(--separator-color);
+  
+}
+.mySummary {
+}
+.mySummary:hover {
+  background-color: var(--summary-hover-bg-color);
+}
+.mySummary .visibleOnHover {
+  visibility: hidden;
+}
+.mySummary:hover .visibleOnHover {
+  visibility: visible;
+}
+
+.mySummary {
+  cursor: default;
+}

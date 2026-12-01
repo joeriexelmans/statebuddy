@@ -77,12 +77,14 @@ export function FindReplace({showKeys, state: {findText, replaceText}, setState,
       onKeyDown={onKeyDown}>
       <div style={{flexGrow:1, display: 'flex', flexDirection: 'column'}}>
         <input placeholder="find"
+          type="text"
           autoFocus
           onFocus={e => e.target.select()}
           value={findText}
           onChange={e  => setState(s => ({...s, findText: e.target.value}))}
           style={{flexGrow: 1, minWidth: 20}}/>
         <input tabIndex={0} placeholder="replace"
+          type="text"
           onFocus={e => e.target.select()}
           value={replaceText}
           onChange={e => setState(s => ({...s, replaceText: e.target.value}))}

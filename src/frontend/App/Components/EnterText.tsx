@@ -16,6 +16,7 @@ export function EnterText({value, onEnter, onChange, ...props}: InputHTMLAttribu
   return <form onSubmit={onFormSubmit}>
     <Tooltip showWhen="focus" tooltip="enter to confirm">
       <input
+        type="text"
         value={str}
         onChange={e => setStr(e.target.value)}
         {...props}

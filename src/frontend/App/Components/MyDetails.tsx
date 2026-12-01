@@ -1,47 +1,27 @@
-import { Dispatch, PropsWithChildren, SetStateAction, useRef } from "react";
+import { Col, Hug, Row } from "@/frontend/layout/Core";
+import { CSSProperties, Dispatch, HTMLAttributes, PropsWithChildren, ReactNode, SetStateAction, useRef } from "react";
+import classes from "./MyDetails.module.css";
 
-// Dirty fix for 2 bugs:
-//   - toggle event emitted when changing the 'open'-state
-//   - closing details also cl0sing all parent <details> nodes
-export function MyDetails({open, setOpen, children}: PropsWithChildren<{open: boolean, setOpen: Dispatch<SetStateAction<boolean>>}>) {
-  const ref = useRef(null);
-  return <details
-    ref={ref}
-    open={open}
-    onToggle={e => {
-      e.stopPropagation();
-      e.preventDefault();
-    }}
-    onClick={e => {
-      if (e.button === 0) {
-        let clickOnSummary = false;
-        let element = e.target;
-        while (element !== ref.current) {
-          // @ts-ignore
-          if (element.tagName === "BUTTON" || element.tagName === "INPUT") {
-            break; // the user meant to click a specific element, no toggle the details
-          }
-          // @ts-ignore
-          if (element.parentElement === ref.current) {
-            // @ts-ignore
-            if (element.tagName === "SUMMARY") {
-              clickOnSummary = true;
-              break;
-            }
-          }
-          // @ts-ignore
-          element = element.parentElement;
-        }
-        
-        if (clickOnSummary) {
-          console.log('toggle details');
-          setOpen(o => !o);
-          e.stopPropagation();
-          e.preventDefault();
-        }
-      }
-    }}
-  >
-    {children}
-  </details>;
+export type MyDetailsProps = {
+  open: boolean,
+  setOpen: Dispatch<SetStateAction<boolean>>,
+}
+
+// I gave up trying to render with native <details> and <summary> because there were too many "surprises".
+// Root problem is that the browser already implements open/close and React has to "fight" it.
+// So we just 'emulate' it with flexbox.
+export function MyDetails({className, summary, open, setOpen, children, style, ...rest}: PropsWithChildren<{summary: ReactNode} & MyDetailsProps> & HTMLAttributes<HTMLDivElement>) {
+  return <Col className={classes.myDetails + ' ' + className} style={style} {...rest}>
+    <Hug>
+      <Row
+        className={classes.mySummary}
+        style={{justifyContent: 'start', ...style}}
+        onMouseDown={e => {setOpen(o => !o); e.stopPropagation()}}
+      >
+        <Hug style={{paddingLeft: '0.1em', paddingRight: '0.2em'}}>{open ? '▾' : '▸'}</Hug>
+        <Row>{summary}</Row>
+      </Row>
+    </Hug>
+    {open && children}
+  </Col>;
 }

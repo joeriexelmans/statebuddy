@@ -36,6 +36,9 @@ Bugs
 Desirable features
 ------------------
 
+- do not accept text labels that are ambiguously placed: e.g., belonging to both a state and a transition.
+  this is a common source of errors.
+
 - need some way of persisting recorded traces in localstorage
     possible approach:
       mapping app-state-hash -> recording

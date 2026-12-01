@@ -4,7 +4,7 @@ import '@fontsource/roboto';
 import '@fontsource/roboto-condensed';
 import '@fontsource/roboto-mono';
 
-import { Dispatch, PropsWithChildren, SetStateAction, useCallback, useId, useMemo, useState } from "react";
+import { Dispatch, PropsWithChildren, SetStateAction, useCallback, useId, useLayoutEffect, useMemo, useState } from "react";
 
 import { downloadObjectAsJson } from "@/frontend/util/download_file";
 import { useDisplayTime } from "@/hooks/useDisplayTime";
@@ -51,7 +51,7 @@ import { InitClear } from "./TopPanel/Toolbars/Execution/ExecutionToolbar";
 import { TimeToolbar } from "./TopPanel/Toolbars/Execution/TimeToolbar";
 import { ZoomButtons } from "./TopPanel/Toolbars/Mode/ZoomButtons";
 import { TopPanel } from "./TopPanel/TopPanel";
-import { CoupledDEVSTrace } from "./Trace/CoupledDEVSTrace";
+// import { CoupledDEVSTrace } from "./Trace/CoupledDEVSTrace";
 import { DebugContext } from "./VisualEditor/context/DebugContext";
 import { useEditor } from "./VisualEditor/hooks/useEditor";
 import { VisualEditor } from "./VisualEditor/VisualEditor";
@@ -442,14 +442,14 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
           </div>
           {simulator.trace && <>
             {appState.view.mobile.panelKind === "trace" && <div style={{overflow: 'auto'}}>
-              <CoupledDEVSTrace
+              {/* <CoupledDEVSTrace
                 setTime={setAppState.setExecution.setInteractive.setTime._setShallow as Dispatch<SetStateAction<TimeMode>>} // <-- typescript bug?
                 currentTrace={simulator.trace}
                 selectItem={simulator.selectItem}
                 traceView={appState.view.trace}
                 plantsState={appState.execution.plants}
                 propertyTrace={undefined}
-              />
+              /> */}
             </div>}
             {appState.view.mobile.panelKind === "plant" && <div style={{overflow: 'auto'}}>
               <ShowPlants
@@ -466,21 +466,25 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
       {/* Desktop bottom panel */}
       <div id={bottomPanelId} style={{flex: '0 0 content', borderTop: '1px solid var(--separator-color'}}>
         <div className={styles.statusBar}>
-          <MyDetails open={appState.view.visibility.plot} setOpen={setAppState.setView.setVisibility.setPlot}>
-            <summary>
+          <MyDetails
+            open={appState.view.visibility.plot}
+            setOpen={setAppState.setView.setVisibility.setPlot}
+            summary={<Hug>
               plot
+              &nbsp;
               <Tooltip tooltip="All signals are boolean. Input/ouput event parameters start with `in_`/`out_` resp. Plant state starts with `<plantname>_`" above align="left">
                 <HelpOutlineIcon fontSize='small'/>
               </Tooltip>
-            </summary>
+            </Hug>}
+          >
             {preparedTraceForPlot && simulator.trace && appState.view.visibility.plot &&
-              <Plot width="100%"
+              <Plot
                 prepped={tracesAndResults}
                 trace={simulator.trace}
                 visible={appState.view.plot.visible}
                 setVisible={setAppState.setView.setPlot.setVisible._setShallow}
                 displayTime={displayTime}
-              />}
+              /> || <Row style={{justifyContent: 'center'}}>Initialize simulation to see plot.</Row>}
           </MyDetails>
         </div>
         {syntaxErrors && abstractSyntax &&
