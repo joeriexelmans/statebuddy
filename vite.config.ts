@@ -31,31 +31,40 @@ const output = {
   }
 }
 
-export default defineConfig({
-  root: "src/frontend",
-  plugins: [
-    hashedDir(),
-    react(),
-    pluginGitRev(),
-  ],
-  resolve: {
-    alias: {"@": path.resolve(import.meta.dirname, "src")},
-  },
-  assetsInclude: ["**/*.zip"],
-  worker: {
-    format: 'es',
-    plugins: () => [hashedDir()],
-    rolldownOptions: {
-      output,
-    }
-  },
-  publicDir: "public",
-  build: {
-    sourcemap: true,
-    outDir: path.resolve(import.meta.dirname, "dist"),
-    rollupOptions: {
-      input: ["index.html", "404.html", "tags/latest.html"],
-      output,
+export default defineConfig(({mode}) => {
+  const extraAlias = mode === "profiling" ? {
+    'react-dom/client': 'react-dom/profiling'
+  } : {
+  };
+  return {
+    root: "src/frontend",
+    plugins: [
+      hashedDir(),
+      react(),
+      pluginGitRev(),
+    ],
+    resolve: {
+      alias: {
+        "@": path.resolve(import.meta.dirname, "src"),
+        ...extraAlias,
+      },
     },
-  },
+    assetsInclude: ["**/*.zip"],
+    worker: {
+      format: 'es',
+      plugins: () => [hashedDir()],
+      rolldownOptions: {
+        output,
+      }
+    },
+    publicDir: "public",
+    build: {
+      sourcemap: true,
+      outDir: path.resolve(import.meta.dirname, "dist"),
+      rollupOptions: {
+        input: ["index.html", "404.html", "tags/latest.html"],
+        output,
+      },
+    },
+  }
 });

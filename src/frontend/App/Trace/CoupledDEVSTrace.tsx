@@ -20,7 +20,7 @@ import { PropertyStatusIndicator } from "../SideBar/PropertyStatusIndicator";
 import { InitCause, InputCause, TimerCause } from "./Common";
 import { isSCOutputStep, SCBigStepTrace, SCInitializationTrace } from "./SC2DEVSTrace";
 import { RaisedEvent } from "@/languages/devs/devs_types";
-import { useDetectChange2 } from "@/hooks/useDetectChange";
+import { useDetectChange, useDetectChange2 } from "@/hooks/useDetectChange";
 import { StateBuddyTraceState, CoupledState, SimulatorStuff } from "@/frontend/hooks/useInteractiveSimulator";
 import { PropertyTrace } from "@/mtl-checker/mtl_types";
 import { Col, Hug, Row } from "@/frontend/layout/Core";
@@ -40,82 +40,6 @@ type TraceProps = {
   plantsState: PlantsState,
 }
 
-// function onRender(id, phase, actualDuration, baseDuration, startTime, commitTime) {
-//   console.log(`${id} ${phase}: render ${actualDuration.toFixed(2)}ms`);
-// }
-
-// // Things are a bit funny here. We want to render the execution history of our Statechart, but we have a Coupled DEVS trace containing all the steps made by both the Statechart and the plant(s). We offer the user to hide steps made by the plant(s).
-// export const CoupledDEVSTrace = memo(function CoupledDEVSTrace({
-//   currentTrace,
-//   selectItem,
-//   setTime,
-//   traceView: {
-//     autoScroll,
-//   },
-//   propertyTrace,
-//   plantsState,
-// }: TraceProps) {
-//   // Auto-scroll when trace item changes
-//   useEffect(() => {
-//     if (autoScroll) {
-//       // because effects run *after* re-render, we should find our possibly newly added trace item with the following querySelector:
-//       const el = document.querySelector(`#traceItem-${currentTrace.idx}`);
-//       el?.scrollIntoView({
-//         block: "nearest",
-//         behavior: "smooth",
-//         // @ts-ignore
-//         container: "nearest", // <-- only scroll the innermost scrollable view - not supported in FF :(
-//       });
-//     }
-//   }, [currentTrace.idx]);
-
-//   let j=0;
-//   return (
-//     <Profiler id="table" onRender={onRender}>
-//   <table>
-//     <tbody>
-//     {currentTrace.trace.map((item, i) => {
-//       const prevItem = currentTrace.trace[i-1];
-
-//       let satisfied;
-//       [j, satisfied] = lookupPropertyStatus(item.simtime, propertyTrace || [], j);
-//       let propertyStatus: StatusType = "pending";
-//       if (satisfied !== null && satisfied !== undefined) {
-//         propertyStatus = (satisfied ? "ok" : "nok");
-//       }
-
-//       return <tr
-//           key={i}
-//           id={`traceItem-${i}`}
-//           className={styles.traceItem
-//                     + ' ' + ((currentTrace.idx === i) ? styles.active : "")
-//                     }
-//           style={{alignItems: 'center'}}
-//           onMouseDown={e => {
-//             if (e.button === 0) {
-//               selectItem(i);
-//               setTime(prev => ({kind: "paused", simtime: item.simtime, scale: prev.scale}));
-//             }
-//           }}
-//         >
-//         <>
-//           <CoupledDEVSTraceItem
-//             item={item}
-//             prevItem={prevItem}
-//             status={propertyStatus}
-//             plantsState={plantsState}
-//           />
-//         </>
-//       </tr>;
-//     })}
-//     </tbody>
-//   </table>
-//   </Profiler>
-//   );
-// }, objectsEqual);
-
-
-
 type ThingsToPassOn = {
   i: number,
   plantsState: PlantsState,
@@ -128,6 +52,16 @@ export const CoupledDEVSTraceItem = memo(function CoupledDEVSTraceItem({isActive
   propertyTrace?: PropertyTrace,
   selectItem: SimulatorStuff['selectItem'],
 } & ThingsToPassOn & HTMLAttributes<HTMLDivElement>) {
+  console.log('render item', i);
+  // useDetectChange(isActive, i + ' isActive' )
+  // useDetectChange(item, i + ' item' )
+  // useDetectChange(prevItem, i + ' prevItem' )
+  // useDetectChange(propertyTrace, i + ' propertyTrace' )
+  // useDetectChange(i, i + ' i' )
+  // useDetectChange(plantsState, i + ' plantsState' )
+  // useDetectChange(selectItem, i + ' selectItem' )
+  // useDetectChange(className, i + ' className' )
+  
   let j, satisfied;
   [j, satisfied] = lookupPropertyStatus(item.simtime, propertyTrace || [], j);
   let status: StatusType = "pending";
@@ -180,7 +114,7 @@ function DEVSRuntimeError({error}: {error: RuntimeError}) {
   </>;
 }
 
-function CoupledDEVSInitialization({i, item, status, plantsState}: {
+const CoupledDEVSInitialization = memo(function CoupledDEVSInitialization({i, item, status, plantsState}: {
   item: DEVSTraceItemInit<CoupledState>,
   status: StatusType,
 } & ThingsToPassOn) {
@@ -205,10 +139,10 @@ function CoupledDEVSInitialization({i, item, status, plantsState}: {
       </Hug>;
     })}
   </>;
-}
+})
 
 // An internal transition step made by Coupled DEVS
-function CoupledDEVSInternalTransition({i, item, prevItem, status, plantsState}: {
+const CoupledDEVSInternalTransition = memo(function CoupledDEVSInternalTransition({i, item, prevItem, status, plantsState}: {
   item: DEVSTraceItemIntTransition<CoupledState, RaisedEvent>,
   prevItem: DEVSTraceItem<CoupledState, RaisedEvent>,
   status: StatusType,
@@ -258,9 +192,9 @@ function CoupledDEVSInternalTransition({i, item, prevItem, status, plantsState}:
       {...{plantsState}}
     />
   </>;
-}
+})
 
-function CoupledDEVSExternalTransition({i, item, prevItem, status, ...rest}: {
+const CoupledDEVSExternalTransition = memo(function CoupledDEVSExternalTransition({i, item, prevItem, status, ...rest}: {
   item: DEVSTraceItemExtTransition<CoupledState, RaisedEvent>,
   prevItem: DEVSTraceItem<CoupledState, RaisedEvent>,
   status: StatusType,
@@ -278,7 +212,7 @@ function CoupledDEVSExternalTransition({i, item, prevItem, status, ...rest}: {
           </Tooltip>
     }
   </>;
-}
+});
 
 function DEVSRaisedOutputEvent({event: {name, param}}: {event: RaisedEvent}) {
   return <Tooltip tooltip='output event' align='left'>

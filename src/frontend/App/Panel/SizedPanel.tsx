@@ -4,6 +4,8 @@ import styles from "../App.module.css";
 import { Scrollable, ScrollableState } from "../Components/Scrollable";
 
 export function SizedPanel({scroll, setScroll, width, children, ...rest}: PropsWithChildren<{scroll: ScrollableState, setScroll: Dispatch<SetStateAction<ScrollableState>>, width: number}> & React.HTMLAttributes<HTMLDivElement>) {
+  console.log('render SizedPanel');
+  
   const scrollRef = useRef(null);
   return <>{
     (width > 20) && <Scrollable 

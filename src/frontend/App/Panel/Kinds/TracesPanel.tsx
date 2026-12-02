@@ -76,11 +76,16 @@ export function TracesPanel({
   activePropertyTrace,
   isExpanded,
 }: TracesProps) {
+  useEffect(() => {
+    console.log('mount TracesPanel',);
+    return () => console.log('unmount TracesPanel',);
+  }, []);  
+
   const {savedTraces, plants, interactive: {time}} = state.execution;
   const {setSavedTraces, setInteractive: {setTime}} = setState.setExecution;
   const {height} = state.view.trace;
   const {setHeight} = setState.setView.setTrace;
-  const {trace} = simulator;
+  const { trace } = simulator;
 
   const now = useContext(NowContext);
 
@@ -194,8 +199,8 @@ export function TracesPanel({
       >
         {trace.trace.map((item, i) =>
           <CoupledDEVSTraceItem
+            key={i}
             id={`trace-item-${i}`}
-
             className={
               ((i === trace.idx) ? classes.active : (i === trace.idx-1) ? classes.beforeActive : '')
               + ' ' + ((i === 0) ? classes.first : '')

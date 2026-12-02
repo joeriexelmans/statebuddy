@@ -16,6 +16,7 @@ import { InteractiveExecutionState } from "../App/migrations/v2_types";
 import { NowContext } from "../App/NowContext";
 import { isSCOutputStep } from "../App/Trace/SC2DEVSTrace";
 import { WithSetters, DeepSetter } from "../util/partial_setter";
+import { useDetectChange2 } from "@/hooks/useDetectChange";
 
 // In StateBuddy, currently, the state of our simulation is always a CoupledDEVS state of our statechart model (with a DEVS adapter around it) and a bunch of 'plants'.
 // Perhaps in the future, we could let the user arbitrarily configure this setup (anything on the spectrum from a single Statechart Atomic DEVS to many nested Coupled DEVS ...), but for now, it is what it is.
@@ -66,6 +67,10 @@ export function sliceIfNecessary<T>(arr: T[], start: number, end?: number) {
   return arr.slice(start, end);
 }
 
+function getNextWakeup(fullTrace: StateBuddyTraceState | undefined, cE: DEVSComponent<DEVSTrace<CoupledState, RaisedEvent>, RaisedEvent> | undefined) {
+  return infinityIfUndefined(fullTrace && cE?.timeAdvance(fullTrace.trace.slice(0, fullTrace.idx+1)));
+}
+
 export function useInteractiveSimulator(
   cE: DEVSComponent<DEVSTrace<CoupledState, RaisedEvent>, RaisedEvent> | undefined,
   interactive: InteractiveExecutionState,
@@ -111,7 +116,9 @@ export function useInteractiveSimulator(
   }
 
   // "full trace" == what you see in the "execution traces" panel
-  const fullTrace = useIncrementalMemo(computeIncremental, computeFresh, interactive);
+  const fullTraceRef = useIncrementalMemo(computeIncremental, computeFresh, interactive);
+
+  const fullTrace = fullTraceRef.current?.output;
 
   // For the simulation to have side effects, output listeners can be registered.
   const [outputListeners, setOutputListeners] = useState<OutputListener[]>([]);
@@ -135,7 +142,8 @@ export function useInteractiveSimulator(
   const currentTraceItem = fullTrace && fullTrace.trace[fullTrace.idx];
   
   // the timeAdvance of the currently selected item in the trace
-  const nextWakeup = infinityIfUndefined(fullTrace && cE?.timeAdvance(fullTrace.trace.slice(0, fullTrace.idx+1) as DEVSTrace<CoupledState, RaisedEvent>));
+
+  const nextWakeup =  getNextWakeup(fullTrace, cE);
 
   const currentSC = currentTraceItem?.newState.sc.at(-1)!.newState;
 
@@ -199,11 +207,12 @@ export function useInteractiveSimulator(
 
   const forgetFuture = useCallback(() => {
     let numExtTransitions = 0;
+    const fullTrace = fullTraceRef.current?.output;
     if (fullTrace) {
       numExtTransitions = fullTrace.trace[fullTrace.idx].numExtTransitions;
     }
     return sliceIfNecessary(interactive.trace!.trace, 0, numExtTransitions);
-  }, [fullTrace, interactive.trace]);
+  }, [fullTraceRef, interactive.trace]);
 
   // raise input event at current point in simulated time (depends on 'time'), producing a new runtime configuration (or a runtime error)
   const onRaise = useCallback((bagOfInputs: RaisedEvent[]) => {
@@ -226,10 +235,10 @@ export function useInteractiveSimulator(
         idx: -1,
       };
     });
-  }, [setInteractive._setShallow, fullTrace, now, forgetFuture]);
+  }, [setInteractive._setShallow, now, forgetFuture]);
 
   // Updates the current execution trace such that the next timed transition is appended.
-  const jumpTimeToNextTimedTransition = useCallback(() => {
+  const jumpTimeToNextTimedTransition = useCallback((nextWakeup: number) => {
     setInteractive._setShallow(prev => {
       return {
         trace: prev.trace && {
@@ -246,33 +255,26 @@ export function useInteractiveSimulator(
         idx: -1,
       }
     });
-  }, [setInteractive._setShallow, nextWakeup, forgetFuture]);
+  }, [setInteractive._setShallow, forgetFuture]);
 
   // when user presses <Tab>
   const onSkip = useCallback(() => {
+    const nextWakeup = getNextWakeup(fullTraceRef.current?.output, cE);
     if (nextWakeup !== Infinity) {
-      performance.mark("append-start");
-      jumpTimeToNextTimedTransition();
+      jumpTimeToNextTimedTransition(nextWakeup);
       const setTime = setInteractive.setTime._setShallow as Dispatch<SetStateAction<TimeMode>>;
       setTime(time => timeTravel(time, nextWakeup, now()));
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {   // or: setTimeout(…, 0) after the first rAF
-          performance.mark("append-painted");
-          performance.measure("append total", "append-start", "append-painted");
-          console.log(performance.getEntriesByType("measure").at(-1)?.duration);
-        });
-      });
     }
-  }, [jumpTimeToNextTimedTransition, nextWakeup, setInteractive.setTime._setShallow, now]);
+  }, [jumpTimeToNextTimedTransition, fullTraceRef, cE, setInteractive.setTime._setShallow, now]);
 
-  // The following effect is what makes timed transitions happen in Statebuddy:
+  // The following effect is what makes timed transitions happen during real-time simulation in Statebuddy:
   // timer elapse events are triggered by a change of the simulated time (possibly as a scheduled JS event loop timeout)
   useEffect(() => {
     let timeout: NodeJS.Timeout | undefined;
     if (interactive.time.kind === "realtime") {
       const wallclkDelay = getWallClkDelay(interactive.time, nextWakeup, Math.round(now()));
       if (wallclkDelay !== Infinity) {
-        timeout = setTimeout(jumpTimeToNextTimedTransition, wallclkDelay);
+        timeout = setTimeout(() => jumpTimeToNextTimedTransition(nextWakeup), wallclkDelay);
       }
     }
     return () => {
@@ -282,6 +284,7 @@ export function useInteractiveSimulator(
 
   // Back/Next: controlled by arrow keys on the keyboard
   const onBack = useCallback(() => {
+    const fullTrace = fullTraceRef.current?.output
     if (fullTrace) {
       const prevItem = fullTrace.trace[fullTrace.idx-1];
       const prevSimtime = prevItem ? prevItem.simtime : 0;
@@ -295,8 +298,9 @@ export function useInteractiveSimulator(
         idx: fullTrace.idx-1 >= 0 ? fullTrace.idx-1 : 0,
       }))
     }
-  }, [fullTrace, setInteractive._setShallow]);
+  }, [fullTraceRef, setInteractive._setShallow]);
   const onNext = useCallback(() => {
+    const fullTrace = fullTraceRef.current?.output
     if (fullTrace) {
       const nextItem = fullTrace.trace[fullTrace.idx+1] || fullTrace.trace[fullTrace.idx];
       setInteractive._setShallow(prev => ({
@@ -309,19 +313,28 @@ export function useInteractiveSimulator(
         idx: fullTrace.idx+1 < fullTrace.trace.length ? fullTrace.idx+1 : fullTrace.idx,
       }));
     }
-  }, [fullTrace, setInteractive._setShallow]);
+  }, [fullTraceRef, setInteractive._setShallow]);
 
   const selectItem = useCallback((idx: number) => {
-    setInteractive._setShallow(prev => ({
-      trace: prev.trace,
-      time: {
-        kind: "paused",
-        simtime: fullTrace?.trace[idx].simtime || 0,
-        scale: prev.time.scale,
-      },
-      idx: idx,
-    }))
-  }, [fullTrace, setInteractive._setShallow]);
+    setInteractive._setShallow(prev => {
+      // I'm not really sure if it is safe to read from fullTraceRef (a mutable ref)
+      // In principle it should always contain the 'full trace' that the user can see.
+      // This function executes before 'full trace' is re-computed.
+      if (fullTraceRef.current?.input !== prev) {
+        // I'll add this assertion, just to be sure
+        throw new Error("I assumed fullTraceRef would always contain computed !");
+      }
+      return ({
+        trace: prev.trace,
+        time: {
+          kind: "paused",
+          simtime: fullTraceRef.current?.output?.trace[idx].simtime || 0,
+          scale: prev.time.scale,
+        },
+        idx: idx,
+      })
+    })
+  }, [fullTraceRef, setInteractive._setShallow]);
 
   useShortcuts([
     {keys: ["ArrowUp"], action: onBack},
@@ -360,6 +373,20 @@ export function useInteractiveSimulator(
       // 'reducers'
       simulatorCallbacks,
   }), [cE, fullTrace, outputListeners, setInteractive._setShallow]);
+
+  useDetectChange2({
+    onInit, onClear, onBack, onRaise, onSkip, onReplayTrace, addOutputListener, rmOutputListener,
+      time: interactive.time,
+      setTime: setInteractive.setTime._setShallow as Dispatch<SetStateAction<TimeMode>>,
+      trace: fullTrace,
+      currentTraceItem,
+      selectItem,
+      nextWakeup,
+      runtimeErrors,
+      highlightActive,
+      highlightTransitions,
+      simulatorCallbacks,
+  })
 
   return simulator;
 }

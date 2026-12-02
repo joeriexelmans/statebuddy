@@ -7,6 +7,7 @@
     "dev": "bun --run vite",
     "build": "sh build.sh",
     "preview": "sh build.sh && bun --run vite preview",
+    "profile": "bun --run vite build --mode profiling && bun --run vite preview",
     "deploy": "sh deploy.sh"
   },
   "dependencies": {
