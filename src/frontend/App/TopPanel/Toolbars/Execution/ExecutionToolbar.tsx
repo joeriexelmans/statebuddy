@@ -33,7 +33,7 @@ export const ExecutionToolbar = memo(function ExecutionToolbar({interactive, set
 
   // User clicked play / pause:
 
-  return <Toolbar style={toolbarStyle}>
+  return <Toolbar hug style={toolbarStyle}>
     {/* init / clear */}
     <ButtonGroup>
       <InitClear

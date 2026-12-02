@@ -10,6 +10,7 @@ import { FindReplaceStateV1 } from "../migrations/v1_types";
 import { VisualEditorState } from "../VisualEditor/VisualEditor.state";
 import { Text } from "@/languages/statecharts/concrete_syntax";
 import { KeyInfoVisible, KeyInfoHidden } from "../TopPanel/KeyInfo";
+import { Col, Hug, Row } from "@/frontend/layout/Core";
 
 type FindReplaceProps = {
   showKeys: boolean,
@@ -73,72 +74,75 @@ export function FindReplace({showKeys, state: {findText, replaceText}, setState,
   }
 
   return (
-    <div className="toolbar toolbarGroup" style={{display: 'flex', flexDirection: 'row'}}
-      onKeyDown={onKeyDown}>
-      <div style={{flexGrow:1, display: 'flex', flexDirection: 'column'}}>
+    <Row onKeyDown={onKeyDown}>
+      <Col>
         <input placeholder="find"
           type="text"
           autoFocus
           onFocus={e => e.target.select()}
           value={findText}
           onChange={e  => setState(s => ({...s, findText: e.target.value}))}
-          style={{flexGrow: 1, minWidth: 20}}/>
+          style={{minWidth: 20}}/>
         <input tabIndex={0} placeholder="replace"
           type="text"
           onFocus={e => e.target.select()}
           value={replaceText}
           onChange={e => setState(s => ({...s, replaceText: e.target.value}))}
-          style={{flexGrow: 1, minWidth: 20}}/>
-      </div>
-      <div style={{flex: '0 0 content'}}>
-        <div>
-          <Tooltip tooltip="swap fields" above={true}>
-            <button
-                type="button" // <-- prevent form submission on click
-                onClick={onSwap}
-                style={{width: 50}}>
-              <SwapVertIcon fontSize="small"/>
-            </button>
-          </Tooltip>
-          <KeyInfo keyInfo={<kbd>Esc</kbd>}>
-            <Tooltip tooltip="hide" above={true}>
+          style={{minWidth: 20}}/>
+      </Col>
+      <Hug>
+        <Col>
+          <Row>
+            <Tooltip tooltip="swap fields" above={true}>
               <button
                   type="button" // <-- prevent form submission on click
-                  onClick={hide}
-                  style={{width: 50}}
-                  >
-                <CloseIcon fontSize="small"/>
+                  onClick={onSwap}
+                  style={{width: 50}}>
+                <SwapVertIcon fontSize="small"/>
               </button>
             </Tooltip>
-          </KeyInfo>
-        </div>
-        <KeyInfo keyInfo={<><kbd>Shift</kbd>+<kbd>Enter</kbd></>}>
-          <Tooltip tooltip={`replace ${numSelection} occurrences in selection\n<Shift>+<Enter>`} align="right" above>
-            <button type="button"
-              style={{width: 50}}
-              disabled={numSelection===0}
-              onClick={() => doReplace(true)}
-              >
-                <HighlightAltIcon/>
-                {numSelection}
-            </button>
-          </Tooltip>
-        </KeyInfo>
-        <KeyInfo keyInfo={<kbd>Enter</kbd>}>
-          <Tooltip tooltip={`replace ${numGlobal} occurrences in model\n<Enter>`}
-            align="right"
-            above>
-            <button type="button"
-              disabled={numGlobal===0}
-              style={{height: 26, width: 50}}
-              onClick={() => doReplace(false)}
-              >
-                <FindReplaceIcon/>
-                {numGlobal}
-            </button>
-          </Tooltip>
-        </KeyInfo>
-      </div>
-    </div>
+            <KeyInfo keyInfo={<kbd>Esc</kbd>}>
+              <Tooltip tooltip="hide" above={true}>
+                <button
+                    type="button" // <-- prevent form submission on click
+                    onClick={hide}
+                    style={{width: 50}}
+                    >
+                  <CloseIcon fontSize="small"/>
+                </button>
+              </Tooltip>
+            </KeyInfo>
+          </Row>
+          <Row>
+            <KeyInfo keyInfo={<><kbd>Shift</kbd>+<kbd>Enter</kbd></>}>
+              <Tooltip tooltip={`replace ${numSelection} occurrences in selection\n<Shift>+<Enter>`} align="right" above>
+                <button type="button"
+                  style={{width: 50}}
+                  disabled={numSelection===0}
+                  onClick={() => doReplace(true)}
+                  >
+                    <HighlightAltIcon/>
+                    {numSelection}
+                </button>
+              </Tooltip>
+            </KeyInfo>
+            <KeyInfo keyInfo={<kbd>Enter</kbd>}>
+              <Tooltip tooltip={`replace ${numGlobal} occurrences in model\n<Enter>`}
+                align="right"
+                above>
+                <button type="button"
+                  disabled={numGlobal===0}
+                  style={{height: 26, width: 50}}
+                  onClick={() => doReplace(false)}
+                  >
+                    <FindReplaceIcon/>
+                    {numGlobal}
+                </button>
+              </Tooltip>
+            </KeyInfo>
+          </Row>
+        </Col>
+      </Hug>
+    </Row>
   );
 }

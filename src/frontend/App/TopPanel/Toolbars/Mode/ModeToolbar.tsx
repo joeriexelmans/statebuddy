@@ -15,7 +15,7 @@ export const ModeToolbar = memo(function ViewToolbar({
   view: ViewState,
   setView: DeepSetter<ViewState>,
 }) {
-  return <Toolbar>
+  return <Toolbar hug>
     {/* insert rountangle / arrow / ... */}
     <ButtonGroup>
       <ToolSelect
@@ -33,13 +33,5 @@ export const ModeToolbar = memo(function ViewToolbar({
         setZoom={setView.setTopPanel.setZoom}/>
     </ButtonGroup>
 
-    {/* show/hide find/replace, debug */}
-    <ButtonGroup>
-      <ToggleView
-        KeyInfo={KeyInfo}
-        visibility={view.visibility}
-        setVisibility={setView.setVisibility}
-      />
-    </ButtonGroup>
   </Toolbar>
 });

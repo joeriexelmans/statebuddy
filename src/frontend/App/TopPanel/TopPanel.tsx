@@ -21,6 +21,7 @@ import { EditorToolbar } from "./Toolbars/Editor/EditorToolbar";
 import { ExecutionToolbar } from "./Toolbars/Execution/ExecutionToolbar";
 import { ModeToolbar } from "./Toolbars/Mode/ModeToolbar";
 import { Hug } from "@/frontend/layout/Core";
+import { ToggleView } from "./Toolbars/Mode/ToggleView";
 
 export type TopPanelProps = {
   appState: AppState,
@@ -79,28 +80,37 @@ export const TopPanel = memo(function TopPanel(props: TopPanelProps) {
   return (
     <Toolbar>
         {/* shortcuts / about */}
-        <ButtonGroup>
-          <Tooltip tooltip={updateAvailable ? `${trial.appName} update available!
-    Refresh the page to get the latest version.` : `about ${trial.appName}`} align="left" showWhen={updateAvailable ? "always" : "hover"}>
-            <button onClick={onAboutStateBuddy}
-              style={{verticalAlign: 'bottom'}}>
-              <InfoOutlineIcon fontSize='small'/>
-            </button>
-          </Tooltip>
-          <Tooltip tooltip="open cheat sheet" align='left'>
-            <button onClick={() => {
-              window.open(`https://deemz.org/git/research/statebuddy/src/commit/${gitRev}/docs/cheat_sheet.md`, '_blank');
-            }}>
-              <HelpOutlineIcon fontSize='small'/>
-            </button>
-          </Tooltip>
-          <KeyInfo keyInfo={ShortcutShowKeys}>
-            <Tooltip tooltip="show/hide keyboard shortcuts" align="left">
-            <TwoStateButton active={showKeys} onClick={toggleKeys}><KeyboardIcon fontSize="small"/></TwoStateButton>
+        <Hug>
+          <ButtonGroup>
+            <Tooltip tooltip={updateAvailable ? `${trial.appName} update available!
+      Refresh the page to get the latest version.` : `about ${trial.appName}`} align="left" showWhen={updateAvailable ? "always" : "hover"}>
+              <button onClick={onAboutStateBuddy}
+                style={{verticalAlign: 'bottom'}}>
+                <InfoOutlineIcon fontSize='small'/>
+              </button>
             </Tooltip>
-          </KeyInfo>
-        </ButtonGroup>
+            <Tooltip tooltip="open cheat sheet" align='left'>
+              <button onClick={() => {
+                window.open(`https://deemz.org/git/research/statebuddy/src/commit/${gitRev}/docs/cheat_sheet.md`, '_blank');
+              }}>
+                <HelpOutlineIcon fontSize='small'/>
+              </button>
+            </Tooltip>
+            <KeyInfo keyInfo={ShortcutShowKeys}>
+              <Tooltip tooltip="show/hide keyboard shortcuts" align="left">
+              <TwoStateButton active={showKeys} onClick={toggleKeys}><KeyboardIcon fontSize="small"/></TwoStateButton>
+              </Tooltip>
+            </KeyInfo>
+            {/* show/hide find/replace, debug */}
+            <ToggleView
+              KeyInfo={KeyInfo}
+              visibility={appState.view.visibility}
+              setVisibility={setAppState.setView.setVisibility}
+            />
+          </ButtonGroup>
+        </Hug>
 
+        <Hug>
         <ButtonGroup>
           {/* <KeyInfo keyInfo={<><kbd>Ctrl</kbd>+<kbd>O</kbd></>}>
             <Tooltip tooltip='import file(s)...'>
@@ -127,6 +137,7 @@ export const TopPanel = memo(function TopPanel(props: TopPanelProps) {
             </Tooltip>
           </KeyInfo> */}
         </ButtonGroup>
+        </Hug>
 
         <EditorToolbar
           KeyInfo={KeyInfo}

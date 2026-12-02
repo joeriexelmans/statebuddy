@@ -6,7 +6,7 @@ import { actionLangValToText } from "@/languages/actionlang/prettyprinter";
 import { RuntimeError } from "@/languages/statecharts/interpreter/interpreter";
 import { TraceInit } from "@/languages/statecharts/interpreter/trace_types";
 import NotInterestedIcon from '@mui/icons-material/NotInterested';
-import { Dispatch, HTMLAttributes, memo, Profiler, ReactNode, SetStateAction, useEffect, useLayoutEffect, useState } from "react";
+import { Dispatch, HTMLAttributes, memo, Profiler, ReactNode, SetStateAction, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { AbstractSyntax } from "../../../languages/statecharts/abstract_syntax";
 import { TimeMode } from "../time";
 import { formatTime } from "@/util/format_time";
@@ -21,7 +21,7 @@ import { InitCause, InputCause, TimerCause } from "./Common";
 import { isSCOutputStep, SCBigStepTrace, SCInitializationTrace } from "./SC2DEVSTrace";
 import { RaisedEvent } from "@/languages/devs/devs_types";
 import { useDetectChange2 } from "@/hooks/useDetectChange";
-import { StateBuddyTraceState, CoupledState } from "@/frontend/hooks/useInteractiveSimulator";
+import { StateBuddyTraceState, CoupledState, SimulatorStuff } from "@/frontend/hooks/useInteractiveSimulator";
 import { PropertyTrace } from "@/mtl-checker/mtl_types";
 import { Col, Hug, Row } from "@/frontend/layout/Core";
 import { Toolbar } from "../Components/Toolbar";
@@ -121,11 +121,12 @@ type ThingsToPassOn = {
   plantsState: PlantsState,
 }
 
-export const CoupledDEVSTraceItem = memo(function CoupledDEVSTraceItem({isActive, item, prevItem, propertyTrace, i, plantsState, className, ...rest}: {
+export const CoupledDEVSTraceItem = memo(function CoupledDEVSTraceItem({isActive, item, prevItem, propertyTrace, i, plantsState, selectItem, className, ...rest}: {
   isActive: boolean,
   item: DEVSTraceItem<CoupledState, RaisedEvent>,
   prevItem: DEVSTraceItem<CoupledState, RaisedEvent>,
   propertyTrace?: PropertyTrace,
+  selectItem: SimulatorStuff['selectItem'],
 } & ThingsToPassOn & HTMLAttributes<HTMLDivElement>) {
   let j, satisfied;
   [j, satisfied] = lookupPropertyStatus(item.simtime, propertyTrace || [], j);
@@ -144,10 +145,14 @@ export const CoupledDEVSTraceItem = memo(function CoupledDEVSTraceItem({isActive
   else if (item.kind === "extTransition") {
     domNode = <CoupledDEVSExternalTransition item={item} prevItem={prevItem} {...commonArgs} />;
   }
-  return <Row className={classes.traceItem + ' ' + (isActive ? classes.active : '') + ' ' + className} {...rest}>
+  return <Row
+    className={classes.traceItem + ' ' + (isActive ? classes.active : '') + ' ' + className}
+    onMouseDown={() => selectItem(i)}
+    {...rest}
+  >
     {domNode}
   </Row>
-}, objectsEqual); // <-- just a shallow comparison already saves us a lot of re-renders
+}); // <-- just a shallow comparison already saves us a lot of re-renders
 
 // DEVS components can be statechart instances (white-box -> we show microsteps), or generic (black-box)
 function isComponentStatechart(componentId: string, plantsState: PlantsState) {

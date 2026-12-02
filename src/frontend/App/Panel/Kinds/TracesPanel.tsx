@@ -10,7 +10,7 @@ import { DeepSetter } from "../../../util/partial_setter";
 import { saveExtTransitions } from '@/languages/devs/serialize_trace';
 import { MoveUpDown } from '../../Components/MoveUpDown';
 import { DoubleClickButton } from '../../Components/DoubleClickButton';
-import { Dispatch, memo, SetStateAction, useCallback, useContext, useEffect, useRef } from 'react';
+import { Dispatch, memo, MouseEvent, MouseEventHandler, SetStateAction, useCallback, useContext, useEffect, useRef } from 'react';
 import { getSimTime, TimeMode, } from '@/frontend/App/time';
 import { CoupledDEVSTraceItem } from '../../Trace/CoupledDEVSTrace';
 import { ResizeHandle } from '../ResizeHandle';
@@ -65,8 +65,8 @@ function estimateHeight(item: DEVSTraceItem<CoupledState, RaisedEvent>, beforeAc
       max = Math.max(max, 24.61);
     }
   }
-  console.log(item, 'has est height', max);
-  return max;
+  // console.log(item, 'has est height', max);
+  return max+5;
 }
 
 export function TracesPanel({
@@ -101,17 +101,19 @@ export function TracesPanel({
     if (state.view.trace.autoScroll) {
       // because effects run *after* re-render, we should find our possibly newly added trace item with the following querySelector:
       if (trace) {
-        virt.scrollToIndex(trace.idx, {
-          align: "auto",
+        // setTimeout(() => {
+        //   virt.scrollToIndex(trace.idx, {
+        //     align: "auto",
+        //     behavior: "smooth",
+        //   })
+        // })
+        const el = document.querySelector(`#trace-item-${trace.idx}`);
+        el?.scrollIntoView({
+          block: "nearest",
           behavior: "smooth",
-        })
-        // const el = document.querySelector(`#trace-item-${trace.idx}`);
-        // el?.scrollIntoView({
-        //   block: "nearest",
-        //   behavior: "smooth",
-        //   // @ts-ignore
-        //   container: "nearest", // <-- only scroll the innermost scrollable view - not supported in FF :(
-        // });
+          // @ts-ignore
+          container: "nearest", // <-- only scroll the innermost scrollable view - not supported in FF :(
+        });
         // scrollRef.current?.scrollToIndex({
         //   index: trace?.idx,
         //   behavior: 'smooth',
@@ -120,21 +122,54 @@ export function TracesPanel({
     }
   }, [trace?.idx]);
 
-  // if (trace) {
-  //   console.log(estimateHeight(trace.trace[0], false, false));
-  //   console.log(estimateHeight(trace.trace[1], false, false));
-  //   console.log(estimateHeight(trace.trace[2], false, false));
-  // }
-
   // console.log(height);
 
-  const virt = useVirtualizer({
-    count: trace?.trace.length || 0,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: (i) => trace && estimateHeight(trace?.trace[i], i===trace.idx-1, i===trace.idx) || 0,
-    // estimateSize: () => 25,
-    enabled: trace !== undefined,
-  })
+
+  // const innerRef = useRef(null);
+  // const rowRefsMap = useRef(new Map<number, HTMLDivElement>())
+
+  // const virt = useVirtualizer({
+  //   count: trace ? trace.trace.length : 0,
+  //   getScrollElement: () => scrollRef.current,
+  //   estimateSize: (i) => trace && estimateHeight(trace?.trace[i], i===trace.idx-1, i===trace.idx) || 0,
+  //   // estimateSize: () => 25,
+  //   enabled: trace !== undefined,
+  //   directDomUpdates: true,
+  //   // directDomUpdatesMode: "position",
+  //   overscan: 20,
+  //   onChange: instance => {
+  //     // innerRef.current!.style.height = `${instance.getTotalSize()}`;
+  //     instance.getVirtualItems().forEach(virtualRow => {
+  //       const rowRef = rowRefsMap.current.get(virtualRow.index);
+  //       if (!rowRef) return
+  //       rowRef.style.transform = `translateY(${virtualRow.start}px)`;
+  //     })
+  //   },
+  //   getItemKey: (i) => i,
+  // })
+
+  // useEffect(() => {
+  //   virt.measure();
+  // }, [])
+
+// const sizes = virt.measurementsCache.map(m => m.size);
+// console.log(sizes.reduce((a, b) => a + b, 0) / sizes.length);
+
+// if (trace) {
+//   const items = virt.getVirtualItems();
+//   console.log(items.at(-1)?.index, trace.trace.length - 1);
+
+//   // console.log(scrollRef.current?.scrollHeight, virt.getTotalSize());
+
+//   const wrapper = scrollRef.current?.firstElementChild;      // the div with height: getTotalSize()
+//   console.log("wrapper height:", wrapper.offsetHeight);
+//   console.log("wrapper bottom:", wrapper.offsetTop + wrapper.offsetHeight);
+//   console.log("scrollHeight:", scrollRef.current?.scrollHeight);
+
+//   const last = wrapper.lastElementChild.getBoundingClientRect();
+//   const w = wrapper.getBoundingClientRect();
+//   console.log("last item overflows wrapper by:", last.bottom - w.bottom);
+// }
 
   return <Col>
     <Hug className={appStyles.shadowBelow}>
@@ -152,78 +187,29 @@ export function TracesPanel({
     </Hug>
     {trace && isExpanded &&
       <Scrollable
-        style={{display: 'flow'}}
+        style={{display: 'flow', contain: 'strict', minHeight: height}}
         state={state.view.scroll.trace}
         setState={setState.setView.setScroll.setTrace._setShallow}
         ref={scrollRef}
       >
-        {/* <Hug>
-        {trace.trace.map((item, i) => */}
-        <div
-          style={{
-            height: virt.getTotalSize(),
-            width: '100%',
-            position: 'relative',
-          }}
-        >
-          {virt.getVirtualItems().map(({index: i, ...item}) => 
-            <Hug
-              key={item.key}
-              data-index={i}
-              ref={virt.measureElement}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                height: item.size,
-                transform: `translateY(${item.start}px)`,
-              }}
-            >
-              <CoupledDEVSTraceItem
-                id={`trace-item-${i}`}
-                className={
-                  ((i === trace.idx) ? classes.active : (i === trace.idx-1) ? classes.beforeActive : '')
-                  + ' ' + ((i === 0) ? classes.first : '')
-                }
-                isActive={i === trace.idx}
-                i={i}
-                item={trace.trace[i]}
-                prevItem={trace.trace[i-1]}
-                plantsState={plants}
-                propertyTrace={activePropertyTrace}
-                onMouseDown={e => (e.button === 0) && simulator.selectItem(i)}
-              />
-            </Hug>
+        {trace.trace.map((item, i) =>
+          <CoupledDEVSTraceItem
+            id={`trace-item-${i}`}
+
+            className={
+              ((i === trace.idx) ? classes.active : (i === trace.idx-1) ? classes.beforeActive : '')
+              + ' ' + ((i === 0) ? classes.first : '')
+            }
+            isActive={i === trace.idx}
+            i={i}
+            item={trace.trace[i]}
+            prevItem={trace.trace[i-1]}
+            plantsState={plants}
+            propertyTrace={activePropertyTrace}
+            selectItem={simulator.selectItem}
+          />
         )}
-        </div>
-        {/* </Hug> */}
       </Scrollable> 
-      // <Virtuoso
-      //   ref={scrollRef}
-      //   style={{
-      //     flexGrow: 1,
-      //     overflow:'auto',
-      //     minHeight: height,
-      //     // boxShadow: 'inset 0 10px 10px -10px rgba(0,0,0,0.4)',
-      //     backgroundColor: 'var(--statusbar-bg-color)',
-      //   }}
-      //   totalCount={trace.trace.length}
-      //   itemContent={i =>
-      //     <CoupledDEVSTraceItem
-      //       className={
-      //         ((i === trace.idx) ? classes.active : (i === trace.idx-1) ? classes.beforeActive : '')
-      //         + ' ' + ((i === 0) ? classes.first : '')
-      //       }
-      //       isActive={i === trace.idx}
-      //       i={i}
-      //       item={trace.trace[i]}
-      //       prevItem={trace.trace[i-1]}
-      //       plantsState={plants}
-      //       propertyTrace={activePropertyTrace}
-      //       onMouseDown={() => simulator.selectItem(i)}
-      //     />
-      //   } />
      || <NicelyCentered style={{backgroundColor: 'var(--statusbar-bg-color)'}}>
           <div style={{
             display: 'flex',

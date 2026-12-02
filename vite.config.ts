@@ -51,7 +51,7 @@ export default defineConfig({
   },
   publicDir: "public",
   build: {
-    // sourcemap: true,
+    sourcemap: true,
     outDir: path.resolve(import.meta.dirname, "dist"),
     rollupOptions: {
       input: ["index.html", "404.html", "tags/latest.html"],
