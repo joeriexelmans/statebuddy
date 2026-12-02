@@ -32,10 +32,9 @@ const output = {
 }
 
 export default defineConfig(({mode}) => {
-  const extraAlias = mode === "profiling" ? {
+  const extraAlias: {} = mode === "profiling" ? {
     'react-dom/client': 'react-dom/profiling'
-  } : {
-  };
+  } : {};
   return {
     root: "src/frontend",
     plugins: [

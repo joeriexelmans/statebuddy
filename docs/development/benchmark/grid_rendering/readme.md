@@ -16,7 +16,7 @@ Five layout mechanisms were compared:
   - table layout
   - table-fixed layout (fixed column width)
   - flex layout
-  - block layout
+  - flow-layout (= the default, "MS Word" layout)
   - virtuoso layout (= virtual list rendering package for React)
 
 Production build of React was used.
@@ -38,3 +38,9 @@ Summary:
 ## Conlusion
 
 I'll switch to Virtuoso.
+
+## Epilogue
+
+Virtuoso worked, but scrolling stuttered.
+
+I then switched to @tanstack/react-virtual, which was a lot more tweakable, with perfect scrolling AFTER you scrolled through the entire list (so it could record and cache the sizes of all items). However, app state recording (via SpyingApp) and playback still didn't function well, whereas if I just render the full list (with flow-layout), recording/playback works perfectly and sufficiently fast up to 1000 execution steps. So I went back to flow-layout and will leave it at that.

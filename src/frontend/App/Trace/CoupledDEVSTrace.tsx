@@ -246,11 +246,10 @@ function DEVSExternalTransitions({components, plantsState}: {
 
 function TraceItemHeader({i, status, simtime, isOutputStep}: {i: number, status: StatusType, simtime: number, isOutputStep: boolean}) {
   return <Hug className={classes.header}>
+    <div style={{minWidth: 40, textAlign: 'right'}}>#{i}</div>
     <div style={{width: 20}}>
       {!isOutputStep && <PropertyStatusIndicator status={status}/>}
     </div>
-    <div style={{minWidth: 40, textAlign: 'right'}}>#{i}</div>
-    {/* property check result */}
 
     {/* timestamp */}
     <Tooltip align="left" tooltip={isOutputStep ? "output events from previous step" : "timestamp"}>

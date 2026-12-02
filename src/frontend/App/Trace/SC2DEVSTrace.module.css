@@ -5,14 +5,15 @@
 
 .tree {
   align-items: start;
-  padding-left: 0.8em;
+  padding-left: 0.4em;
   flex-wrap: wrap;
   gap: 0.2em;
-  border-left: 1px dotted var(--separator-color);
+  border-left: 1px dotted var(--inactive-fg-color);
+  margin-left: 0.3em;
 }
 
 .tree:hover {
-  border-left: 1px solid var(--separator-color);
+  border-left: 1px solid var(--inactive-fg-color);
 }
 
 .enter, .exit, .raise, .assign {

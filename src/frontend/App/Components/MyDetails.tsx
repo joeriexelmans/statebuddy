@@ -11,12 +11,12 @@ export type MyDetailsProps = {
 // Root problem is that the browser already implements open/close and React has to "fight" it.
 // So we just 'emulate' it with flexbox.
 export function MyDetails({className, summary, open, setOpen, children, style, ...rest}: PropsWithChildren<{summary: ReactNode} & MyDetailsProps> & HTMLAttributes<HTMLDivElement>) {
-  return <Col className={classes.myDetails + ' ' + className} style={style} {...rest}>
+  return <Col className={classes.myDetails + (open?(' ' + classes.open):'') + ' ' + className} style={style} {...rest}>
     <Hug>
       <Row
         className={classes.mySummary}
         style={{justifyContent: 'start', ...style}}
-        onMouseDown={e => {setOpen(o => !o); e.stopPropagation()}}
+        onMouseDown={e => {e.button === 0 && setOpen(o => !o) || e.stopPropagation()}}
       >
         <Hug style={{paddingLeft: '0.1em', paddingRight: '0.2em'}}>{open ? '▾' : '▸'}</Hug>
         <Row>{summary}</Row>

@@ -106,12 +106,6 @@ export function TracesPanel({
     if (state.view.trace.autoScroll) {
       // because effects run *after* re-render, we should find our possibly newly added trace item with the following querySelector:
       if (trace) {
-        // setTimeout(() => {
-        //   virt.scrollToIndex(trace.idx, {
-        //     align: "auto",
-        //     behavior: "smooth",
-        //   })
-        // })
         const el = document.querySelector(`#trace-item-${trace.idx}`);
         el?.scrollIntoView({
           block: "nearest",
@@ -119,62 +113,9 @@ export function TracesPanel({
           // @ts-ignore
           container: "nearest", // <-- only scroll the innermost scrollable view - not supported in FF :(
         });
-        // scrollRef.current?.scrollToIndex({
-        //   index: trace?.idx,
-        //   behavior: 'smooth',
-        // })
       }
     }
   }, [trace?.idx]);
-
-  // console.log(height);
-
-
-  // const innerRef = useRef(null);
-  // const rowRefsMap = useRef(new Map<number, HTMLDivElement>())
-
-  // const virt = useVirtualizer({
-  //   count: trace ? trace.trace.length : 0,
-  //   getScrollElement: () => scrollRef.current,
-  //   estimateSize: (i) => trace && estimateHeight(trace?.trace[i], i===trace.idx-1, i===trace.idx) || 0,
-  //   // estimateSize: () => 25,
-  //   enabled: trace !== undefined,
-  //   directDomUpdates: true,
-  //   // directDomUpdatesMode: "position",
-  //   overscan: 20,
-  //   onChange: instance => {
-  //     // innerRef.current!.style.height = `${instance.getTotalSize()}`;
-  //     instance.getVirtualItems().forEach(virtualRow => {
-  //       const rowRef = rowRefsMap.current.get(virtualRow.index);
-  //       if (!rowRef) return
-  //       rowRef.style.transform = `translateY(${virtualRow.start}px)`;
-  //     })
-  //   },
-  //   getItemKey: (i) => i,
-  // })
-
-  // useEffect(() => {
-  //   virt.measure();
-  // }, [])
-
-// const sizes = virt.measurementsCache.map(m => m.size);
-// console.log(sizes.reduce((a, b) => a + b, 0) / sizes.length);
-
-// if (trace) {
-//   const items = virt.getVirtualItems();
-//   console.log(items.at(-1)?.index, trace.trace.length - 1);
-
-//   // console.log(scrollRef.current?.scrollHeight, virt.getTotalSize());
-
-//   const wrapper = scrollRef.current?.firstElementChild;      // the div with height: getTotalSize()
-//   console.log("wrapper height:", wrapper.offsetHeight);
-//   console.log("wrapper bottom:", wrapper.offsetTop + wrapper.offsetHeight);
-//   console.log("scrollHeight:", scrollRef.current?.scrollHeight);
-
-//   const last = wrapper.lastElementChild.getBoundingClientRect();
-//   const w = wrapper.getBoundingClientRect();
-//   console.log("last item overflows wrapper by:", last.bottom - w.bottom);
-// }
 
   return <Col>
     <Hug className={appStyles.shadowBelow}>

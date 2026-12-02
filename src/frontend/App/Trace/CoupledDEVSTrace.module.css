@@ -29,7 +29,7 @@
 .traceItem.active {
   padding: 0;
   border: 1px solid var(--accent-border-color);
-  /* background-color: var(--accent-opaque-color); */
+  background-color: var(--accent-opaque-color);
 
   /* box-shadow: inset 0px 0px 15px -5px rgba(0,0,0,0.4); */
 }
@@ -41,7 +41,7 @@
 
 .namedComponent {
   gap: 0.5em;
-  min-width: 15em;
+  /* min-width: 15em; */
   justify-content: start;
   /* flex-grow: 0; */
 }
