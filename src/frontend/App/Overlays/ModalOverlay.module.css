@@ -1,19 +1,21 @@
 .modalOuter {
   position: absolute;
   inset: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
+  /* display: flex; */
+  /* justify-content: center; */
+  /* align-items: center; */
+  /* text-align: center; */
   background-color: var(--modal-backdrop-color);
-  z-index: 1000;
+  z-index: 10;
 }
 
 .modalInner {
-  position: relative;
-  text-align: center;
-  display: inline-block;
   background-color: var(--background-color);
-  max-height: 100vh;
+  max-height: 100dvh;
   overflow: auto;
+}
+
+.centered {
+  display: grid;
+  place-items: center;
 }

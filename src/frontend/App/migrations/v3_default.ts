@@ -52,7 +52,7 @@ export const defaultViewStateV3: ViewState = {
     zoom: 100,
   },
   modal: {
-    kind: "none",
+    kind: "about",
   },
 };
 

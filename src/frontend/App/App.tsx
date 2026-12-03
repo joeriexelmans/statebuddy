@@ -56,7 +56,6 @@ import { DebugContext } from "./VisualEditor/context/DebugContext";
 import { useEditor } from "./VisualEditor/hooks/useEditor";
 import { VisualEditor } from "./VisualEditor/VisualEditor";
 import { Col, HoldFirm, Hug, Row } from "../layout/Core";
-import { Greeter } from "./BottomPanel/Greeter";
 import { Selection, VisualEditorState } from "./VisualEditor/VisualEditor.state";
 
 
@@ -200,11 +199,11 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
 
   let modal = null;
   if (appState.view.modal.kind === "about") {
-    modal = <About {...trial} closeModal={closeModal}/>;
+    modal = <Hug><About {...trial} closeModal={closeModal}/></Hug>;
   }
   else if (appState.view.modal.kind === "txtEdit") {
     const {text, uid} = appState.view.modal;
-    modal = <TextDialog
+    modal = <Hug><TextDialog
       closeModal={closeModal}
       text={text}
       setText={text => setAppState.setView.setModal._setShallow((modal: any) => ({
@@ -238,7 +237,7 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
             }),
           }));
         }
-    }} />
+    }} /></Hug>
   }
 
   const mobileOnlyClass = useId();
@@ -377,7 +376,6 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
           </Scrollable>
 
           <Hug>
-            <Greeter trial={trial}/>
             {appState.view.visibility.table && appState.execution.properties.length > 0 && appState.execution.savedTraces.length > 0 && coupledExecution && abstractSyntax &&
               <BelowEditor>
                 <PropertyTable

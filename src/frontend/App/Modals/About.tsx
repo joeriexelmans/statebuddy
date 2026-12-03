@@ -54,7 +54,7 @@ export function AboutStateBuddy({startTrial, closeModal}: {startTrial: () => voi
 
     <p>Contact: <a href="mailto:joeri.exelmans@gmail.com">joeri.exelmans@gmail.com</a></p>
 
-    <button onClick={closeModal}>OK</button>
+    <button onClick={closeModal}>Close</button>
     </div>;
 }
 
