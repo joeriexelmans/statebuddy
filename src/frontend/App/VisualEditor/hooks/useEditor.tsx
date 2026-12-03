@@ -285,7 +285,10 @@ export function useEditor(
               top,
             });
             // have to dispatch an event to notify the <Scrollable> component that it must record the new scroll position in its state:
-            refScroll.current.dispatchEvent(new Event("scroll"));
+            // we wrap the dispatch in setTimeout because the event handler (in our <Scrollable> component) will fire *immediately*
+            setTimeout(() => 
+              refScroll.current?.dispatchEvent(new Event("scroll"))
+            );
           }
         }
       }

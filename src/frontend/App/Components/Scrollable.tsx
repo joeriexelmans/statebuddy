@@ -1,5 +1,6 @@
 import { Viewport } from "@/frontend/layout/Core";
-import { Dispatch, PropsWithChildren, RefObject, SetStateAction, useEffect, useRef, useState } from "react";
+import { useDetectChange2 } from "@/hooks/useDetectChange";
+import { Dispatch, PropsWithChildren, RefObject, SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 
 export type ScrollableState = {
   scrollTop: number,
@@ -60,25 +61,26 @@ function useTempLock(timeoutMs: number) {
 //   b) a React state-change (-> useEffect which scrolls DOM)
 // and to then disable the other mechanism for a brief amount of time. The reason for the timeout is that because of smooth scrolling, scroll events keep coming for a period of time "after the fact".
 export function Scrollable({state, setState, children, ref, style, ...rest}: PropsWithChildren<ScrollableProps> & React.HTMLAttributes<HTMLDivElement> & {ref: RefObject<HTMLDivElement | null>}) {
-  // const ref = useRef<HTMLDivElement>(null);
   const attempt = useTempLock(1200);
+
+  const scrollHandler = useCallback((e: Event) => {
+    if (e.target) {
+      attempt("SCROLL_EVENT", () => {
+        // calling setState from setTimeout seems to solve React error "cannot update child while rendering parent"
+        setTimeout(() => {
+          setState({
+            // @ts-ignore
+            scrollTop: e.target.scrollTop,
+            // @ts-ignore
+            scrollLeft: e.target.scrollLeft,
+          });
+        });
+      });
+    }
+  }, [setState]);
+
   useEffect(() => {
     if (ref.current) {
-      const scrollHandler = (e: Event) => {
-        if (e.target) {
-          attempt("SCROLL_EVENT", () => {
-            // calling setState from setTimeout seems to solve React error "cannot update child while rendering parent"
-            setTimeout(() => {
-              setState({
-                // @ts-ignore
-                scrollTop: e.target.scrollTop,
-                // @ts-ignore
-                scrollLeft: e.target.scrollLeft,
-              });
-            });
-          });
-        }
-      }
       ref.current.addEventListener("scroll", scrollHandler);
       return () => {
         ref.current?.removeEventListener("scroll", scrollHandler);
