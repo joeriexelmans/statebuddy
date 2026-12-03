@@ -257,7 +257,10 @@ export function useInteractiveSimulator(
     setInteractive._setShallow(prev => {
       const fullTrace = getFullTrace(prev);
       const nextWakeup = getNextWakeup(fullTrace, cE);
-      return fireNextTimedTransition(prev, nextWakeup, true);
+      if (nextWakeup !== Infinity) {
+        return fireNextTimedTransition(prev, nextWakeup, true);
+      }
+      return prev;
     })
   }, [fireNextTimedTransition, getFullTrace, cE, setInteractive._setShallow]);
 
