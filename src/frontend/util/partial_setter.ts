@@ -72,7 +72,7 @@ export function makeDeepSetter<T>(state: T, setState: Dispatch<SetStateAction<T>
     const result = Object.fromEntries([
       ...Object.entries(state).map(([k, v]) => {
         const setK = makePartialSetter(setState, k as keyof T);
-        return [`set${k[0].toUpperCase()+k.slice(1)}`, makeDeepSetter(v, setK)];
+        return [setterName(k), makeDeepSetter(v, setK)];
       }),
       ['_setShallow', setState],
     ]);
@@ -83,4 +83,9 @@ export function makeDeepSetter<T>(state: T, setState: Dispatch<SetStateAction<T>
     // @ts-ignore
     return setState;
   }
+}
+
+export function setterName<T extends {[key: string]: any}>(name: keyof T) {
+  // @ts-ignore
+  return `set${name[0].toUpperCase()+name.slice(1)}` as keyof Setters<T>;
 }

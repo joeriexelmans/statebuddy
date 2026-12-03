@@ -5,7 +5,7 @@ import { allArrowParts, allHistoryParts, allRectParts, allTextParts, rectMinimum
 import { isEntirelyWithin, normalizeRect, Rect2D, scaleV2D, subtractV2D, Vec2D } from "@/util/geometry";
 import { getBBoxInSvgCoords } from "@/util/svg_helper";
 import { Dispatch, RefObject, SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DeepSetter } from "../../../util/partial_setter";
+import { DeepSetter, setterName } from "../../../util/partial_setter";
 import { MIN_ROUNTANGLE_SIZE } from "../../parameters";
 import { mergeSelections, SelectingState } from "../Selection";
 import { translateSelection } from "../transformations/translate";
@@ -29,6 +29,12 @@ export type EditorAction =
   {what: "nothing"} |
   {what: "dragging", ptr: Vec2D} |
   {what: "panning", ptr: Vec2D};
+
+const mouseButtonToMode: {[button: number]: keyof ToolSelectState} = {
+  0: "leftMouseMode",
+  1: "middleMouseMode",
+  2: "rightMouseMode",
+}
 
 // the stateful part of the VisualEditor
 export function useEditor(
@@ -88,12 +94,18 @@ export function useEditor(
   }, [refSVG.current, zoom]);
   
   
-  const startSelectOrMove = useCallback((e: React.MouseEvent<SVGSVGElement, MouseEvent>) => {
+  const startSelectOrMove = useCallback((e: React.MouseEvent<SVGSVGElement, MouseEvent>, existingSelection: Selection) => {
     const currentPointer = getCurrentPointer(e);
     let toGrow: Selection;
+    console.log(e.detail);
+    
+    if (e.detail === 2) { // double click
+      existingSelection = new Map();
+    }
+
     // Shift or Ctrl key down: grow existing selection.
     if (e.getModifierState("Shift") || e.getModifierState("Control")) {
-      toGrow = state.selection;
+      toGrow = existingSelection;
     }
     else {
       toGrow = new Map();
@@ -110,7 +122,7 @@ export function useEditor(
     const [uid, parts, isHelper] = eventTargetToParts(e.target);
     if (uid && parts.size > 0) {
       // mouse hovers over a shape or part of a shape
-      const allPartsInSelection = parts.difference(state.selection.get(uid) || new Set()).size === 0;
+      const allPartsInSelection = parts.difference(existingSelection.get(uid) || new Set()).size === 0;
       if (!allPartsInSelection) {
         // existing selection does not (entirely) cover the part
         if (isHelper) {
@@ -139,7 +151,7 @@ export function useEditor(
       // mouse is not on any shape
       startMakingSelection();
     }
-  }, [getCurrentPointer, commitSelection, state.selection, setAction, setMakingSelection]);
+  }, [getCurrentPointer, commitSelection, setAction, setMakingSelection]);
   
   const startInsert = useCallback((e: React.MouseEvent<SVGSVGElement, MouseEvent>, mode: ToolMode) => {
     const currentPointer = getCurrentPointer(e);
@@ -222,7 +234,7 @@ export function useEditor(
       else if (mode === "select") {
         e.preventDefault();
         e.stopPropagation();
-        startSelectOrMove(e);
+        startSelectOrMove(e, state.selection);
       }
       else if (mode === "pan") {
         e.preventDefault();
@@ -238,7 +250,7 @@ export function useEditor(
       }
       // return mode;
     // })
-  }, [startSelectOrMove, startInsert, setAction]);
+  }, [startSelectOrMove, startInsert, setAction, state.selection]);
 
   const attemptCancelCurrentTool = useCallback(() => {
     if (action.what === "dragging" || state.makingSelection) {
@@ -251,15 +263,8 @@ export function useEditor(
   }, [action, setAction, state.makingSelection, historyCallbacks.undo, setMakingSelection]);
   
   const onMouseDown = useCallback((e: React.MouseEvent<SVGSVGElement, MouseEvent>) => {
-    if (e.button === 0) {
-      beginAction(mouseMap.leftMouseMode, setMouseMap.setLeftMouseMode, e);
-    }
-    else if (e.button === 1) {
-      beginAction(mouseMap.middleMouseMode, setMouseMap.setMiddleMouseMode, e);
-    }
-    else if (e.button === 2) {
-      beginAction(mouseMap.rightMouseMode, setMouseMap.setRightMouseMode, e);
-    }
+    const mode = mouseButtonToMode[e.button];
+    beginAction(mouseMap[mode], setMouseMap[setterName(mode)], e);
   }, [beginAction, mouseMap, setMouseMap]);
 
   const onMouseMove = useCallback((e: {pageX: number, pageY: number}) => {

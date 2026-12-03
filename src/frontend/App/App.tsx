@@ -57,6 +57,7 @@ import { useEditor } from "./VisualEditor/hooks/useEditor";
 import { VisualEditor } from "./VisualEditor/VisualEditor";
 import { Col, HoldFirm, Hug, Row } from "../layout/Core";
 import { Greeter } from "./BottomPanel/Greeter";
+import { Selection, VisualEditorState } from "./VisualEditor/VisualEditor.state";
 
 
 export function App({appState, setAppState: setAppStateShallow, modelSize}: WithSetters<{appState: AppState}> & {modelSize: ModelSize}) {
@@ -246,6 +247,14 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
   const rightPanelId = useId();
   const topPanelId = useId();
   const bottomPanelId = useId();
+
+  const changeSelection = useCallback((newSelection: Selection) => {
+    historyCallbacks.commit((state: VisualEditorState) => ({
+      ...state,
+      selection: newSelection,
+    }));
+  }, [historyCallbacks.commit]);
+
 
   return <div style={{
       display: 'flex',
@@ -497,7 +506,7 @@ export function App({appState, setAppState: setAppStateShallow, modelSize}: With
             workerPoolState={workerPoolState}
             setNWorkers={setNWorkers}
             setExtraHighlight={setExtraHighlight}
-            setSelection={setAppState.setSyntax.setEditorState.setCurrent.setSelection._setShallow}
+            setSelection={changeSelection}
           />
         }
       </div>

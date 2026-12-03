@@ -2,35 +2,29 @@ import appStyles from "../../App.module.css";
 
 import CachedOutlinedIcon from '@mui/icons-material/CachedOutlined';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import FlareIcon from '@mui/icons-material/Flare';
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 
-import { Tooltip } from "../../Components/Tooltip";
-import { DeepSetter } from "../../../util/partial_setter";
-import { saveExtTransitions } from '@/languages/devs/serialize_trace';
-import { MoveUpDown } from '../../Components/MoveUpDown';
-import { DoubleClickButton } from '../../Components/DoubleClickButton';
-import { Dispatch, memo, MouseEvent, MouseEventHandler, SetStateAction, useCallback, useContext, useEffect, useRef } from 'react';
-import { getSimTime, TimeMode, } from '@/frontend/App/time';
-import { CoupledDEVSTraceItem } from '../../Trace/CoupledDEVSTrace';
-import { ResizeHandle } from '../ResizeHandle';
-import { NicelyCentered } from '../../Components/NicelyCentered';
-import { AppState } from '../../App.state';
-import { ExtTransitionTrace, SavedTraces } from '../../migrations/v1_types';
-import { TraceView } from '../../migrations/v2_types';
 import { Scrollable } from "@/frontend/App/Components/Scrollable";
 import { NowContext } from "@/frontend/App/NowContext";
-import { CoupledState, SimulatorStuff } from "@/frontend/hooks/useInteractiveSimulator";
+import { getSimTime } from '@/frontend/App/time';
+import { SimulatorStuff } from "@/frontend/hooks/useInteractiveSimulator";
+import { Col, Hug } from "@/frontend/layout/Core";
+import { saveExtTransitions } from '@/languages/devs/serialize_trace';
 import { PropertyTrace } from "@/mtl-checker/mtl_types";
+import { Dispatch, memo, SetStateAction, useCallback, useContext, useEffect, useRef } from 'react';
+import { DeepSetter } from "../../../util/partial_setter";
+import { AppState } from '../../App.state';
+import { DoubleClickButton } from '../../Components/DoubleClickButton';
+import { MoveUpDown } from '../../Components/MoveUpDown';
+import { NicelyCentered } from '../../Components/NicelyCentered';
 import { ButtonGroup, Label, Toolbar } from "../../Components/Toolbar";
-import { Col, Hug, Viewport } from "@/frontend/layout/Core";
-import { Virtuoso, VirtuosoHandle } from "react-virtuoso";
+import { Tooltip } from "../../Components/Tooltip";
+import { ExtTransitionTrace, SavedTraces } from '../../migrations/v1_types';
+import { TraceView } from '../../migrations/v2_types';
+import { CoupledDEVSTraceItem } from '../../Trace/CoupledDEVSTrace';
 import classes from "../../Trace/CoupledDEVSTrace.module.css";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import { DEVSTraceItem } from "@/languages/devs/trace";
-import { RaisedEvent } from "@/languages/devs/devs_types";
-import { SC2DEVSState } from "@/languages/statecharts/sc2devs";
-import { RuntimeError } from "@/languages/statecharts/interpreter/interpreter";
+import { ResizeHandle } from '../ResizeHandle';
 
 type TracesProps = {
   state: AppState,
@@ -40,35 +34,6 @@ type TracesProps = {
   isExpanded: boolean,
 };
 
-function estCompHeight(sc: SC2DEVSState, beforeActive: boolean, active: boolean) {
-  if (sc.state instanceof RuntimeError) {
-    return 40; // <-- needs improvement
-  }
-  if (sc.state.kind === "init") {
-    return 24 + sc.state.fairSteps.length * 23.61;
-  }
-  else if (sc.state.kind === "bigstep") {
-    return sc.state.fairSteps.length * 23.61 - Number(beforeActive) + Number(active);
-  }
-  throw new Error("bla");
-}
-
-function estimateHeight(item: DEVSTraceItem<CoupledState, RaisedEvent>, beforeActive: boolean, active: boolean) {
-  let max = 0;
-  for (const x of Object.values(item.newState)) {
-    const componentState = x.at(-1)?.newState;
-    if (Object.hasOwn(componentState, "outputQueue")) {
-      // component is a statechart
-      max = Math.max(max, estCompHeight((componentState as SC2DEVSState), beforeActive, active));
-    }
-    else {
-      max = Math.max(max, 24.61);
-    }
-  }
-  // console.log(item, 'has est height', max);
-  return max+5;
-}
-
 export function TracesPanel({
   state,
   setState,
@@ -76,11 +41,6 @@ export function TracesPanel({
   activePropertyTrace,
   isExpanded,
 }: TracesProps) {
-  useEffect(() => {
-    console.log('mount TracesPanel',);
-    return () => console.log('unmount TracesPanel',);
-  }, []);  
-
   const {savedTraces, plants, interactive: {time}} = state.execution;
   const {setSavedTraces, setInteractive: {setTime}} = setState.setExecution;
   const {height} = state.view.trace;

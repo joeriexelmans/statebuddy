@@ -24,7 +24,7 @@ type BottomPanelProps = WithSetters<{
   workerPoolState: MtlWorkerPoolState,
   setNWorkers: Dispatch<SetStateAction<number>>,
   setExtraHighlight: Dispatch<SetStateAction<Set<string>>>,
-  setSelection: Dispatch<SetStateAction<Selection>>;
+  setSelection: (s: Selection) => void;
 }
 
 let versions: [string, string][];
