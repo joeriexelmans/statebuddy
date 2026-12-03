@@ -6,7 +6,7 @@ import CancelIcon from '@mui/icons-material/Cancel';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 
 import { DoubleClickButton } from "@/frontend/App/Components/DoubleClickButton";
-import { Toolbar } from "@/frontend/App/Components/Toolbar";
+import { ButtonGroup, Toolbar } from "@/frontend/App/Components/Toolbar";
 import { DeclaredInput } from "@/frontend/App/migrations/v4_types";
 import { evalExpr } from "@/languages/actionlang/interpreter";
 import { RaisedEvent } from "@/languages/devs/devs_types";
@@ -228,7 +228,7 @@ export const InputEventsPanel = memo(function ShowInputEvents({
     </div>
     {/* Manually declare event */}
     <Toolbar style={{columnGap: '1em'}}>
-      <Toolbar style={{flexGrow: 2}}>
+      <ButtonGroup style={{flexGrow: 2}}>
         <form
           onSubmit={e => {e.preventDefault(); setDeclaredInputs(ins => ins.some(e => e.event === declareTxt) ? ins : [...ins, {event: declareTxt, savedParams: [], paramTxt: ""}])}}
           style={{display: 'flex', flexGrow: 1}}
@@ -248,12 +248,12 @@ export const InputEventsPanel = memo(function ShowInputEvents({
             </button>
           </Tooltip>
         </form>
-      </Toolbar>
-      <Toolbar style={{flexGrow: 1}}>
+      </ButtonGroup>
+      <ButtonGroup>
         <DoubleClickButton tooltip="forget all manually declared inputs, parameters" onClick={() => setDeclaredInputs([])} align="right" style={{flexGrow: 1}}>
           <DeleteOutlineIcon fontSize="small"/> reset inputs
         </DoubleClickButton>
-      </Toolbar>
+      </ButtonGroup>
     </Toolbar>
   </>;
 }, ({inputEvents: prevInputEvents, ...prevRest}, {inputEvents: nextInputEvents, ...nextRest}) => {

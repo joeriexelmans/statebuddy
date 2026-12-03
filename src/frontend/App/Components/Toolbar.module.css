@@ -4,33 +4,19 @@
   flex-wrap: wrap; */
 }
 
-/* input elements have rounded corners by default */
-/* .toolbar button,
-.toolbar input:not([type=checkbox]),
-.toolbar textarea
-{
-  height: 26px;
+/* We make *every* button in buttonGroup round on all corners */
+.buttonGroup :is(button, input) {  border-radius: var(--button-roundedness);
+}
 
-  border-top-right-radius: var(--button-roundedness);
-  border-bottom-right-radius: var(--button-roundedness);
-  border-top-left-radius: var(--button-roundedness);
-  border-bottom-left-radius: var(--button-roundedness);
-} */
+/* Every button that is not the first descendant of a buttonGroup is not round on the left side */
+.buttonGroup :is(button, input, :has(button, input)) ~ :is(button, input),
+.buttonGroup :is(button, input, :has(button, input)) ~ :has(button, input) :is(button, input) {  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
 
-/* no rounded corners if input element touches another input element that is part of the same toolbar */
-/* .toolbar:not(:has(.toolbar)) *:has(+ * button) button,
-.toolbar:not(:has(.toolbar)) *:has(+ * input) button,
-.toolbar:not(:has(.toolbar)) *:has(+ * button) input,
-.toolbar:not(:has(.toolbar)) *:has(+ * input) input
- {
+/* Every button that is not the last descendant of a buttonGroup is not round on the right side */
+.buttonGroup :is(button, input):has(~ :is(button, input), ~ * :is(button, input)),
+.buttonGroup :has(~ :is(button, input), ~ * :is(button, input)) :is(button, input) {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
-.toolbar:not(:has(.toolbar)) *:has(button) + * button,
-.toolbar:not(:has(.toolbar)) *:has(input) + * button,
-.toolbar:not(:has(.toolbar)) *:has(button) + * input,
-.toolbar:not(:has(.toolbar)) *:has(input) + * input
- {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-} */

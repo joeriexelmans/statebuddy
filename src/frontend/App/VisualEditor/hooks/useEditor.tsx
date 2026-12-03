@@ -97,7 +97,6 @@ export function useEditor(
   const startSelectOrMove = useCallback((e: React.MouseEvent<SVGSVGElement, MouseEvent>, existingSelection: Selection) => {
     const currentPointer = getCurrentPointer(e);
     let toGrow: Selection;
-    console.log(e.detail);
     
     if (e.detail === 2) { // double click
       existingSelection = new Map();

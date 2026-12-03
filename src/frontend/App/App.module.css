@@ -47,7 +47,7 @@
   --plot-color-5: light-dark(magenta, pink);
 
   --tooltip-arrow-size: 6px;
-  --button-roundedness: 6px;
+  --button-roundedness: 0.4em;
 
   line-height: 1.5;
 }

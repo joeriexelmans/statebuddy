@@ -26,6 +26,7 @@ export function Label({children, style, ...rest}: PropsWithChildren<HTMLAttribut
 // No gaps between buttons, and rounded outer edges
 export function ButtonGroup({hug, children, style, ...rest}: ToolbarProps) {
   return <Row
+    className={classes.buttonGroup}
     style={{
       flexGrow: hug ? 0 : undefined,
       alignItems: 'center',
