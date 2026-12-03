@@ -7,7 +7,7 @@ import { DEVSTrace } from "@/languages/devs/trace";
 import { stateDescription } from "@/languages/statecharts/abstract_syntax";
 import { RT_Event } from "@/languages/statecharts/interpreter/runtime_types";
 import { TraceAction, TraceBigStep, TraceEnter, TraceExit, TraceFairStep, TraceInit, TraceSmallStep } from "@/languages/statecharts/interpreter/trace_types";
-import { SC2DEVSState } from "@/languages/statecharts/sc2devs";
+import { getOutputEventsFromFairSteps, getOutputEventsFromInit, SC2DEVSState } from "@/languages/statecharts/sc2devs";
 import { jsonDeepEqual } from "@/util/is_equal";
 import { MyDetails, MyDetailsProps } from "../Components/MyDetails";
 import { EventParam, InitCause, InputCause, TimerCause } from "./Common";
@@ -39,8 +39,10 @@ function SCFairStep({fairstep, open, setOpen}: {fairstep: TraceFairStep} & MyDet
   return <MyDetails
     className={classes.scMicrosteps}
     {...{open, setOpen}}
-    summary={<ShowRTEvent rt_event={fairstep.event}/>}
-  ><>
+    summary={
+      <ShowRTEvent rt_event={fairstep.event}/>
+    }
+    ><>
     <>
       {fairstep.fired.map((fired, i) => <Row key={i}><SCFiredTransition fired={fired}/></Row>)}
     </>

@@ -29,9 +29,14 @@
 .traceItem.active {
   padding: 0;
   border: 1px solid var(--accent-border-color);
-  background-color: var(--accent-opaque-color);
 
+}
+.traceItem.active:not(:has(.open)) {
+  background-color: var(--accent-opaque-color);
   /* box-shadow: inset 0px 0px 15px -5px rgba(0,0,0,0.4); */
+}
+.traceItem.active:has(.open) {
+  background-color: var(--statusbar-bg-color);
 }
 
 .header {

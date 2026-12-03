@@ -128,7 +128,7 @@ const CoupledDEVSInitialization = memo(function CoupledDEVSInitialization({i, it
       const plant = plantsState.plants.find(({id}) => id === componentId);
       const componentDisplayName = plant?.name || componentId;
       const statechart = isComponentStatechart(componentId, plantsState);
-      return <Hug key={componentId} className={classes.init}>
+      return <Hug key={componentId} className={classes.init + ' ' + (open ? classes.open : '')}>
         <Row className={classes.namedComponent}>
           <Hug>{componentDisplayName}</Hug>
             {error && <DEVSRuntimeError error={error} />
@@ -162,16 +162,16 @@ const CoupledDEVSInternalTransition = memo(function CoupledDEVSInternalTransitio
     <TraceItemHeader i={i} isOutputStep={isOutputStep} simtime={item.simtime} status={status}/>
 
     {/* first we show the component that made the intTransition */}
-    <Hug className={classes.intTransition}>
+    <Hug className={classes.intTransition + ' ' + (open ? classes.open : '')}>
       <Row className={classes.namedComponent}>
         <Hug>{lookupName(plantsState, componentMadeIntTransition)}</Hug>
         {error && <DEVSRuntimeError error={error} />
               || <>
                     {blessedStatechart && <Hug><SCBigStepTrace bigstep={blessedItem.newState.state} {...{open, setOpen}}/></Hug>
                                         || <Hug><TimerCause/></Hug>}
-                    <Hug><Col>
+                    {!open && <Hug><Col>
                       {blessedItem.outputEvents.map((o, i) => <DEVSRaisedOutputEvent key={i} event={o}/>)}
-                    </Col></Hug>
+                    </Col></Hug>}
                   </>}
       </Row>
     </Hug>
@@ -234,7 +234,7 @@ function DEVSExternalTransitions({components, plantsState}: {
     const statechart = isComponentStatechart(componentId, plantsState);
     const error = getRuntimeError(item);
     return <Hug key={componentId} >
-      <Row className={classes.namedComponent}>
+      <Row className={classes.namedComponent + ' ' + (open ? classes.open : '')}>
         <Hug>{lookupName(plantsState, componentId)}</Hug>
         {error && <DEVSRuntimeError error={error} />
               || (statechart && <SCBigStepTrace bigstep={item.newState.state} {...{open, setOpen}}/>
