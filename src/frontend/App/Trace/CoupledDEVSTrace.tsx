@@ -52,7 +52,7 @@ export const CoupledDEVSTraceItem = memo(function CoupledDEVSTraceItem({isActive
   propertyTrace?: PropertyTrace,
   selectItem: SimulatorStuff['selectItem'],
 } & ThingsToPassOn & HTMLAttributes<HTMLDivElement>) {
-  console.log('render item', i);
+  // console.log('render item', i);
   // useDetectChange(isActive, i + ' isActive' )
   // useDetectChange(item, i + ' item' )
   // useDetectChange(prevItem, i + ' prevItem' )

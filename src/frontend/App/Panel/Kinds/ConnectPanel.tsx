@@ -301,28 +301,28 @@ export const ConnectPanel = memo(function Connect({abstractSyntax, declaredInput
       {/* Button to manually add connection */}
       <div style={{gridColumn: 4, gridRow: manuallyAdded.length + suggestions.length + 2}}>
         <Tooltip tooltip="add connection" align="right">
-          <Toolbar>
-          <button
-            disabled={endpointMissing || attemptingSelfConnect}
-            onClick={() => {
-              const [fromComponent, fromOutputEvent] = allOutputs[Number(selectedOutput)];
-              const [toComponent, toInputEvent] = allInputs[Number(selectedInput)];
-              setConns(conns => [
-                  ...conns,
-                  {
-                    outputModelName: fromComponent,
-                    outputEvent: fromOutputEvent,
-                    inputModelName: toComponent,
-                    inputEvent: toInputEvent,
-                  },
-                ]);
-              setSelectedInput("-1");
-              setSelectedOutput("-1");
-            }}
-          >
-            <AddIcon fontSize="small"/>
-          </button>
-          </Toolbar>
+          <ButtonGroup>
+            <button
+              disabled={endpointMissing || attemptingSelfConnect}
+              onClick={() => {
+                const [fromComponent, fromOutputEvent] = allOutputs[Number(selectedOutput)];
+                const [toComponent, toInputEvent] = allInputs[Number(selectedInput)];
+                setConns(conns => [
+                    ...conns,
+                    {
+                      outputModelName: fromComponent,
+                      outputEvent: fromOutputEvent,
+                      inputModelName: toComponent,
+                      inputEvent: toInputEvent,
+                    },
+                  ]);
+                setSelectedInput("-1");
+                setSelectedOutput("-1");
+              }}
+            >
+              <AddIcon fontSize="small"/>
+            </button>
+          </ButtonGroup>
         </Tooltip>
       </div>
     </div>

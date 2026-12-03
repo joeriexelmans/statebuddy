@@ -93,7 +93,11 @@ export function TracesPanel({
     </Hug>
     {trace && isExpanded &&
       <Scrollable
-        style={{display: 'flow', contain: 'strict', minHeight: height}}
+        style={{
+          display: 'flow',
+          contain: 'strict',
+          minHeight: height,
+        }}
         state={state.view.scroll.trace}
         setState={setState.setView.setScroll.setTrace._setShallow}
         ref={scrollRef}
@@ -132,8 +136,11 @@ export function TracesPanel({
         </NicelyCentered>
     }
     <ResizeHandle
-      className={appStyles.shadowAbove}
       ref={refHandle}
+      style={{
+        boxShadow: '0 -2px 8px 0 rgba(0,0,0,0.2)',
+        zIndex: 2,
+      }}
       getDelta={e => e.movementY}
       setSize={callback => {
         setHeight(oldSize => {
