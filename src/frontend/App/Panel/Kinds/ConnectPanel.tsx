@@ -19,7 +19,7 @@ import { DeepSetter } from "../../../util/partial_setter";
 import { PlantsState } from "../../migrations/v1_types";
 import { statebuddyPlants } from "../../plants";
 import { TwoStateButton } from "@/frontend/App/Components/TwoStateButton";
-import { Toolbar } from "@/frontend/App/Components/Toolbar";
+import { ButtonGroup, Toolbar } from "@/frontend/App/Components/Toolbar";
 import { DeclaredInput } from "@/frontend/App/migrations/v4_types";
 
 type ConnectProps = {
@@ -155,7 +155,7 @@ export const ConnectPanel = memo(function Connect({abstractSyntax, declaredInput
       {/* Buttons: enable/disable all */}
       {suggestions.length >= 2 &&
         <div style={{gridColumn: 4, gridRow: 1}}>
-        <Toolbar>
+        <ButtonGroup>
           <Tooltip tooltip="enable all" align="right">
           <TwoStateButton active={allKeep}
             onClick={() => {
@@ -186,7 +186,7 @@ export const ConnectPanel = memo(function Connect({abstractSyntax, declaredInput
             }}>
           <BlockIcon fontSize="small"/></TwoStateButton>
           </Tooltip>
-        </Toolbar>
+        </ButtonGroup>
       </div>}
 
       {/* Suggested connections */}
@@ -197,7 +197,7 @@ export const ConnectPanel = memo(function Connect({abstractSyntax, declaredInput
         actions={(i: number) => {
           const conn = suggestions[i];
           const state = suggestionsState[i];
-          return <Toolbar>
+          return <ButtonGroup>
             <Tooltip tooltip="enable connection" align="right">
               <TwoStateButton
                   onClick={state === "keep"
@@ -216,7 +216,7 @@ export const ConnectPanel = memo(function Connect({abstractSyntax, declaredInput
                 <BlockIcon fontSize="small"/>
               </TwoStateButton>
             </Tooltip>
-          </Toolbar>;}}
+          </ButtonGroup>;}}
         rowStyles={suggestionsState.map(state => ({
           backgroundColor: state === "undecided" ? 'var(--warning-bg-color)' : undefined,
         }))}
