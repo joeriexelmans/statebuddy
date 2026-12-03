@@ -17,6 +17,7 @@ import { NowContext } from "../App/NowContext";
 import { isSCOutputStep } from "../App/Trace/SC2DEVSTrace";
 import { WithSetters, DeepSetter } from "../util/partial_setter";
 import { useDetectChange2 } from "@/hooks/useDetectChange";
+import { monotonicPrefix, sliceIfNecessary } from "@/util/array_utils";
 
 // In StateBuddy, currently, the state of our simulation is always a CoupledDEVS state of our statechart model (with a DEVS adapter around it) and a bunch of 'plants'.
 // Perhaps in the future, we could let the user arbitrarily configure this setup (anything on the spectrum from a single Statechart Atomic DEVS to many nested Coupled DEVS ...), but for now, it is what it is.
@@ -91,33 +92,20 @@ function computeIncremental(
   if (oldPersistentState === newPersistentState) return oldOutput; // no change, use memoized value
   
   if (oldPersistentState.trace && newPersistentState.trace) {
-    const maxLen = Math.max(oldPersistentState.trace.trace.length, newPersistentState.trace.trace.length);
-    const commonOld = sliceIfNecessary(oldPersistentState.trace.trace, 0, maxLen);
-    const commonNew = sliceIfNecessary(newPersistentState.trace.trace, 0, maxLen);
-    // Now we check if old is a prefix of new, or vice versa:
-    // Note that we only need to compare the last trace item. This is because each trace item is of type DEVSTrace, hence containing its own complete history.
-    if (commonOld.at(-1) === commonNew.at(-1)) {
-      // console.log('incremental restore');
-      const keepUntilIdx = oldOutput!.trace.findLastIndex(el => {
-        return el.simtime <= newPersistentState.trace!.lastSimTime;
-      });
-      const keep = sliceIfNecessary(oldOutput!.trace, 0, keepUntilIdx+1);
-      const trace = restoreTraceIncremental(keep,
-        sliceIfNecessary(oldPersistentState.trace.trace, maxLen), // <-- It doesn't matter if we use commonOld or commonNew. They are the same.
-        newPersistentState.trace.lastSimTime, newCE!);
-      return {
-        trace,
-        idx: newPersistentState.idx < 0 ? trace.length-1 : newPersistentState.idx,
-      };
-    }
+    const commonPrefixLen = monotonicPrefix(oldPersistentState.trace.trace, newPersistentState.trace.trace);
+    const keepUntilIdx = oldOutput!.trace.findLastIndex(el => {
+      return el.simtime <= newPersistentState.trace!.lastSimTime;
+    });
+    const keep = sliceIfNecessary(oldOutput!.trace, 0, keepUntilIdx+1);
+    const trace = restoreTraceIncremental(keep,
+      sliceIfNecessary(oldPersistentState.trace.trace, commonPrefixLen), // <-- It doesn't matter if we use commonOld or commonNew. They are the same.
+      newPersistentState.trace.lastSimTime, newCE!);
+    return {
+      trace,
+      idx: newPersistentState.idx < 0 ? trace.length-1 : newPersistentState.idx,
+    };
   }
   return computeFresh({interactive: newPersistentState, cE: newCE});
-}
-
-
-export function sliceIfNecessary<T>(arr: T[], start: number, end?: number) {
-  if (start === 0 && arr.length === end) return arr;
-  return arr.slice(start, end);
 }
 
 function getNextWakeup(fullTrace: StateBuddyTraceState | undefined, cE: DEVSComponent<DEVSTrace<CoupledState, RaisedEvent>, RaisedEvent> | undefined) {

@@ -39,3 +39,18 @@ export function arrResizeDefault<T>(arr: T[], newSize: number, fill: T | (() => 
     ...newElems,
   ];
 }
+
+// like Array.slice, but doesn't copy if requested slice is full array.
+export function sliceIfNecessary<T>(arr: T[], start: number, end?: number) {
+  if (start === 0 && arr.length === end) return arr;
+  return arr.slice(start, end);
+}
+
+// For two arrays with monotonically increasing/decreasing values, check if one is a prefix of the other, and if so, return the index of where to slice either array to obtain the prefix.
+export function monotonicPrefix<T>(a: T[], b: T[]) {
+  const maxLen = Math.max(a.length, b.length);
+  if (a[maxLen-1] === b[maxLen-1]) {
+    return maxLen;
+  }
+  return 0;
+}

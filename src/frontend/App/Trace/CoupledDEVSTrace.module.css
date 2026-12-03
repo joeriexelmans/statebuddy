@@ -8,6 +8,9 @@
 
   /* reserve space for border when item becomes active */
   padding-left: 1px;
+
+  content-visibility: auto;
+  contain-intrinsic-size: auto 32px; /* estimated row height */
 }
 
 .traceItem.first {
