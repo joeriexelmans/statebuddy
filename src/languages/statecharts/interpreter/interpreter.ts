@@ -458,8 +458,7 @@ function fairStep(simtime: number, rtconfig: RuntimeConfiguration, event: RT_Eve
     if (rtconfig.mode.has(state.uid)) {
       const didFire = attemptSrcState(simtime, alreadyFired, rtconfig, state, event, statechart);
       if (didFire) {
-        alreadyFired = [...alreadyFired, ...didFire[0]];
-        rtconfig = didFire[1];
+        [alreadyFired, rtconfig] = didFire;
       }
       else {
         // no enabled outgoing transitions, try the children:
