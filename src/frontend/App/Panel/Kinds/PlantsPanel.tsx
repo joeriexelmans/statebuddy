@@ -38,9 +38,8 @@ export const PlantsPanel = memo(function PlantsPanel({plantsState, setPlantsStat
 
   return <>
     <Toolbar>
-      <Tooltip tooltip={trace!==undefined?"clear the current execution to add plant":""} align='left'>
+      <Tooltip align='left'>
         <select
-          disabled={trace!==undefined}
           value="add plant..."
           onChange={e => onAddPlant(e.target.value)}>
           <option>add plant...</option>
