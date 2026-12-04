@@ -3,3 +3,5 @@
 
 # Generated parser C code
 /src/languages/**/parser/src/
+
+/bundle-analysis.html

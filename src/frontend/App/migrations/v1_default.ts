@@ -4,7 +4,7 @@ import { AppStateV1, DebugState, MQTTState, SideBarStateV1, ToolSelectState, Tra
 export const defaultToolSelectState: ToolSelectState = {
   leftMouseMode: 'select',
   middleMouseMode: 'pan',
-  rightMouseMode: 'nothing',
+  rightMouseMode: 'pan',
 };
 
 export const defaultFindReplaceState = {

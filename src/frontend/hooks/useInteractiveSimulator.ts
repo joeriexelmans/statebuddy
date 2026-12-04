@@ -336,11 +336,7 @@ export function useInteractiveSimulator(
 
   const selectItem = useCallback((idx: number) => {
     setInteractive._setShallow(prev => {
-      console.log('selectItem', idx, prev);
-      
       const fullTrace = getFullTrace({interactive: prev, cE});
-      console.log('selectItem: we got our new state');
-      
       return {
         trace: prev.trace,
         time: {

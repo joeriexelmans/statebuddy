@@ -1,17 +1,17 @@
 import { downloadArrayBuffer } from "@/frontend/util/download_file";
 import { useShortcuts } from "@/hooks/useShortcuts";
-import { chunkedIdxToFlat, chunkedLength, chunkedPush, flatIdxToChunked } from "@/util/chunked_array";
 import { deflateBuffer, inflateBuf } from "@/util/deflate";
 import { diffJSON } from "@/util/json_diff";
 import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
-import FileUploadIcon from '@mui/icons-material/FileUpload';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import FolderOpenIcon from '@mui/icons-material/FolderOpen';
+import SaveIcon from '@mui/icons-material/Save';
 import { Encoder } from "cbor-x";
+import { List } from "immutable";
 import { ChangeEvent, MouseEvent, SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
 import cursorSVG from "../assets/cursor.svg";
 import { Col, Hug, Row, Viewport } from "../layout/Core";
 import { AppState } from "./App.state";
+import { ButtonGroup, Toolbar } from "./Components/Toolbar";
 import { NowContext } from "./NowContext";
 import { PersistentApp } from "./PersistentApp";
 import { MouseIcon } from "./TopPanel/MouseIcon";
@@ -22,36 +22,93 @@ const CBOR = new Encoder({
   // pack: true, // <-- packing only slightly reduces encoded size, and if we DEFLATE the resulting buffer, there is no difference!
 });
 
-type AppStateWithCursor = {
+type AppSnapshot = {
   s: AppState | undefined,
   c: {x: number, y: number, buttons: number}, // <-- cursor state
   w: {width: number, height: number}, // <-- window inner size
   t: number, // Unix timestamp
 }
 
+type SpyingAppState = {
+  h: List<AppSnapshot>,
+  idx: number,
+  paused: boolean,
+}
+
 const appStart = Date.now();
 
 export function SpyingApp() {
-  const [appHistory, setAppHistory] = useState<{h: (AppStateWithCursor)[][], i: number, j: number}>({h:[[{s: undefined, c: {x:-100,y:-100,buttons:0}, w: {width:window.innerWidth, height:window.innerHeight},  t: appStart}]], i:0, j:0});
-  const appState = appHistory.h[appHistory.i]?.[appHistory.j]?.s;
+  const [state, setState] = useState<SpyingAppState>({
+    h: List<AppSnapshot>([{
+        s: undefined,
+        c: {x:-100, y:-100, buttons:0},
+        w: {width:window.innerWidth, height:window.innerHeight},
+        t: appStart,
+      }]),
+    idx: 0,
+    paused: false,
+  });
 
-  const [paused, setPaused] = useState(false);
+  const appState = state.h.get(state.idx)?.s;
 
-  const togglePaused = useCallback(() => {setAppHistory(h => ({...h, i: h.h.length-1, j: h.h.at(-1)!.length-1})); setPaused(p => !p)}, [setAppHistory, setPaused]);
-
-  useShortcuts([
-    {keys: ["Ctrl", "."], action: togglePaused},
-  ]);
-
-  const setAppStateButKeepHistory = useCallback((value: SetStateAction<AppState|undefined>) => {
-    setAppHistory(({h, i, j}) => {
-      if (i !== h.length-1 || j !== h[i].length-1 || paused) {
-        // you're looking at an old state -> app is read-only
-        return {h, i, j};
+  const togglePaused = useCallback(() => {
+    setState(({h, idx, paused}) => {
+      const toggled = {
+        h,
+        paused: !paused,
+        idx: paused ? h.size-1 : idx,
+      };
+      if (!toggled.paused && (window.innerWidth !== h.last()?.w.width || window.innerHeight !== h.last()?.w.height)) {
+        // special case: window was resized while we were paused
+        return append(makeResizedState)(toggled);
       }
+      return toggled;
+    });
+  }, [setState]);
+
+  const [_escTimeout, setEscTimeout] = useState<NodeJS.Timeout|null>(null);
+  const onKeyDown = useCallback((e: globalThis.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      setEscTimeout(timeout => {
+        if (timeout === null) {
+          return setTimeout(() => {
+            togglePaused();
+          }, 500);
+        }
+        return timeout;
+      })
+    }
+  }, []);
+  const onKeyUp = useCallback((e: globalThis.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      setEscTimeout(timeout => {
+        if (timeout !== null) {
+          clearTimeout(timeout);
+        }
+        return null;
+      });
+    }
+  }, []);
+  useEffect(() => {
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  }, []);
+
+  const pushAppState = useCallback((value: SetStateAction<AppState|undefined>) => {
+    setState(state => {
+      const {h, idx, paused} = state;
+      if (paused) return state;
+      
+      if (idx !== h.size-1) return state;
 
       const t = Date.now();
-      const oldState = h[i][j];
+      const oldState = h.last()!;
       let newAppState;
       if (typeof value === 'function') {
         newAppState = value(oldState.s!);
@@ -61,53 +118,72 @@ export function SpyingApp() {
       }
       const newState = {s: newAppState, c: oldState.c, t, w: oldState.w};
       const diff = diffJSON(oldState.s, newState.s);
-      if (diff.kind === "nochange") return {h, i, j};
+      if (diff.kind === "nochange") return state;
       else {
-        // console.log(explainDiff(diff).join('\n'), diff, oldState, newState);
-        const newHistory = chunkedPush(h, newState);
+        const newH = h.push(newState);
         return {
-          h: newHistory,
-          i: newHistory.length-1,
-          j: newHistory.at(-1)!.length-1,
+          h: newH,
+          idx: newH.size-1,
+          paused,
         };
       }
     })
-  }, [setAppHistory, paused]);
+  }, [setState]);
 
-  const pushState = useCallback((state: (old: AppStateWithCursor) => AppStateWithCursor) => {
-    setAppHistory(({h, i, j}) => {
-      if (i !== h.length-1 || j !== h[i].length-1 || paused) {
-        // you're looking at an old state -> app is read-only
-        return {h, i, j};
-      }
-      const newHistory = chunkedPush(h, state(h[i][j]));
+  const pushSnapshot = useCallback((fn: (prev: AppSnapshot) => AppSnapshot) => {
+    setState(append(fn));
+  }, [setState]);
+
+  const append = useCallback((fn: (prev: AppSnapshot) => AppSnapshot) => {
+    return (state: SpyingAppState) => {
+      if (state.paused) return state;
+      const last = state.h.last()!;
+      const next = fn(last);
       return {
-        h: newHistory,
-        i: newHistory.length-1,
-        j: newHistory.at(-1)!.length-1,
-      }
-    })
-  }, [setAppHistory, paused]);
+        ...state,
+        h: state.h.push(next),
+        idx: state.idx+1,
+      };
+    };
+  }, []);
 
-  const cur = appHistory.h[appHistory.i][appHistory.j];
+  const mouseEventHandler = useCallback((e: MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect(); // the DOM node on which the mouse event listener is registered
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const c = {x, y, buttons: e.buttons};
+    
+    pushSnapshot(last => ({
+      s: last.s,
+      c,
+      t: Date.now(),
+      w: last.w,
+    }));
+  }, [pushSnapshot]);
 
-  const mouseEventHandler = (e: MouseEvent<HTMLDivElement>) => !paused && pushState(({s, w}) => ({
-    s,
-    c: {x: e.clientX, y: e.clientY, buttons: e.buttons},
-    t: Date.now(),
-    w,
-  }));
+  const makeResizedState = useCallback(({s, c}: AppSnapshot) => {
+    return {
+      s,
+      c,
+      t: Date.now(),
+      w: {width: window.innerWidth, height: window.innerHeight},
+    };
+  }, [])
 
-  const now = new Date(appHistory.h[appHistory.i][appHistory.j].t);
+  const onResize = useCallback(() => {
+    pushSnapshot(makeResizedState);
+  }, [pushSnapshot]);
+
+  const now = new Date(state.h.last()!.t);
 
   const onExport = useCallback(async () => {
     console.time('export')
     // @ts-ignore: this works...
-    const cborBuf = CBOR.encode(appHistory.h) as ArrayBuffer;
+    const cborBuf = CBOR.encode(state.h.toArray()) as ArrayBuffer;
     const cborZipBuf = await deflateBuffer(new Uint8Array(cborBuf));
     console.timeEnd('export');
-    downloadArrayBuffer(cborZipBuf, "application/cbor", (appState?.view.topPanel.modelName||"untitled") + ".sblog");
-  }, [appHistory.h]);
+    downloadArrayBuffer(cborZipBuf, "application/cbor", (appState?.view.topPanel.modelName||"untitled") + ".sblog2");
+  }, [state]);
 
   const onImport = useCallback(async (e: ChangeEvent<HTMLInputElement>) => {
     try {
@@ -119,79 +195,70 @@ export function SpyingApp() {
       const cborZipBuf = await file.arrayBuffer();
       const cborBuf = await inflateBuf(new Uint8Array(cborZipBuf));
       const h = CBOR.decode(new Uint8Array(cborBuf));
-      setAppHistory({h, i: h.length-1, j: h.at(-1).length-1});
-      // setPaused(true);
+      // const flattened = h.flatMap(arr => arr); 
+      setState({h: List(h), idx: h.size-1, paused: true});
     } catch (e) {
       // @ts-ignore
       alert('import failed!! ' + e.message);
     }
-  }, [setAppHistory, setPaused]);
-
-  const onResize = useCallback(() => {
-    pushState(({s, c}) => ({
-      s,
-      c,
-      t: Date.now(),
-      w: {width: window.innerWidth, height: window.innerHeight},
-    }))
-  }, [pushState])
+  }, [setState]);
 
   useEffect(() => {
-    if (!paused) {
+    if (!state.paused) {
       window.addEventListener('resize', onResize);
       return () => window.removeEventListener('resize', onResize);
     }
-  }, [paused]);
+  }, [state.paused]);
+
+  const cur = state.h.get(state.idx)!;
 
   // The time-function we pass to the app.
   const getNow = useMemo(() => {
-    if (paused) return () => cur.t; // time of current snapshot
+    if (state.paused) return () => cur.t; // time of current snapshot
     else return () => Date.now(); // system time
-  }, [paused ? cur.t : Date.now]);
+  }, [state.paused ? cur.t : Date.now]);
 
   useShortcuts([
     {keys: ["Ctrl", "s"], action: onExport},
     {keys: ["Ctrl", "o"], action: () => {document.getElementById("fileInput")?.click()}},
   ]);
 
-  if (!paused) {
-    return <Col
-      onMouseMove={mouseEventHandler}
-      onMouseDown={mouseEventHandler}
-      onMouseUp={mouseEventHandler}
-    >
-      <NowContext value={getNow}>
-        <PersistentApp appState={appState} setAppState={setAppStateButKeepHistory} />
-      </NowContext>
-    </Col>
-  }
-
   return (
-    <Col>
+    <Col style={{
+            backgroundColor: 'var(--tooltip-bg-color)',
+            color: 'var(--tooltip-fg-color)',
+    }}>
+      {/* the app */}
       <Viewport
-        onMouseMove={mouseEventHandler}
-        onMouseDown={mouseEventHandler}
-        onMouseUp={mouseEventHandler}
         style={{
           display: 'grid',
           placeItems: 'center',
-          backgroundColor: 'light-dark(#1b45ff52, rgba(28, 71, 100, 0.377))',
         }}
       >
-        <div style={{
-          position: 'relative',
-          display: 'flex',
-          width: cur.w.width,
-          height: cur.w.height,
-        }}>
+        <div
+          style={{
+            position: 'relative',
+            display: 'flex',
+            width: state.paused ? cur.w.width : '100%',
+            height: state.paused ? cur.w.height : '100%',
+            backgroundColor: 'var(--background-color)',
+            color: 'var(--text-color)',
+          }}
+          onMouseMove={mouseEventHandler}
+          onMouseDown={mouseEventHandler}
+          onMouseUp={mouseEventHandler}
+        >
           {/* If we are paused, must make the app think the system time is the recorded time: */}
           <NowContext value={getNow}>
-            <PersistentApp appState={appState} setAppState={setAppStateButKeepHistory} />
+            <PersistentApp
+              appState={appState}
+              setAppState={pushAppState}
+            />
           </NowContext>
           {/* Render recorded cursor */}
-          {cur && paused &&
+          {cur && state.paused &&
             <div style={{position: 'absolute', left: cur.c.x-4, top: cur.c.y-2, fontSize: 24, pointerEvents: 'none', zIndex: 1000000}}>
-              <img src={cursorSVG} width={cur.c.buttons ? 28 : 24}/>
+              <img src={cursorSVG} width={24}/>
               {cur.c.buttons && <MouseIcon
                 left={Boolean(cur.c.buttons & 1)}
                 right={Boolean(cur.c.buttons & 2)}
@@ -201,65 +268,60 @@ export function SpyingApp() {
           }
         </div>
       </Viewport>
-      <Hug>
-      {paused && cur && <Row style={{alignItems: 'center', backgroundColor: 'var(--background-color)'}}>
-        <Hug>app paused</Hug>
-        &emsp;
-        <Hug>{chunkedLength(appHistory.h)} snapshots</Hug>
-        &nbsp;
-        <input
-          disabled={!paused}
-          type="range"
-          min={0}
-          max={chunkedLength(appHistory.h)-1}
-          value={chunkedIdxToFlat(appHistory)}
-          onChange={e => {
-            const target = Math.round(Number(e.target.value));
-            setAppHistory(({h}) => ({
-              h,
-              ...flatIdxToChunked(target)
-            }));
-          }}
-          // onChange={e => {
-          //   const targetTimestamp = Number(e.target.value);
-          //   const found = chunkedBinarySearch(
-          //     appHistory.h,
-          //     {t: Infinity} as AppStateWithCursor,
-          //     (s, n) => {
-          //       if (targetTimestamp < s.t) {return "toobig"}
-          //       else if (targetTimestamp >= n.t) {return "toosmall"}
-          //       else if (targetTimestamp - s.t < n.t - targetTimestamp) return "eq-smaller"; else return "eq-bigger";
-          //     });
-          //   setAppHistory(({h}) => ({
-          //     h,
-          //     ...found,
-          //   }))}}
-        />
-        <Hug>
-          <button disabled={!paused} onClick={togglePaused} title="jump to most recent snapshot and resume app">
-            <PlayArrowIcon fontSize="small"/>
-            <FiberManualRecordIcon fontSize="small"/>
-          </button>
-          &nbsp;
-          <div title="timestamp of current snapshot">{now.toISOString()}</div>
-          &emsp;
-          <div title="window size (in CSS pixels) of current snapshot">{cur.w.width}x{cur.w.height}</div>
-          &nbsp;
-          <button
-            title="import recording"
-            onClick={() => {document.getElementById("fileInput")?.click()}}>
-              <FileUploadIcon fontSize="small"/>
-          </button>
-          <button
-            title="export recording"
-            onClick={onExport}>
-              <FileDownloadIcon fontSize="small"/>
-          </button>
-        </Hug>
-      </Row>}
-      </Hug>
-    {/* Hidden input, needed for upload */}
-    <input type="file" id="fileInput" hidden onChange={onImport}/>
-  </Col>
+
+      {/* slider at the bottom */}
+      {state.paused && <Hug>
+        {state.paused && cur &&
+          <Toolbar style={{
+            alignItems: 'center',
+          }}>
+            <Hug>app paused &mdash; long press&nbsp;<kbd>Esc</kbd>&nbsp;to resume</Hug>
+            <input
+              disabled={!state.paused}
+              type="range"
+              min={0}
+              max={state.h.size - 1}
+              value={state.idx}
+              onChange={e => {
+                const target = Math.round(Number(e.target.value));
+                setState(state => ({...state, idx: target}));
+              }}
+              style={{
+                accentColor: 'var(--statusbar-error-bg-color)',
+                
+              }}
+            />
+            <Hug>snapshot {state.idx}/{state.h.size} </Hug>
+            <Toolbar hug>
+              {/* <button disabled={!state.paused} onClick={togglePaused} title="jump to most recent snapshot and resume app">
+                <PlayArrowIcon fontSize="small"/>
+                <FiberManualRecordIcon fontSize="small"/>
+                resume
+              </button> */}
+              <Row title="timestamp of current snapshot">{now.toISOString()}</Row>
+              <Row title="window size (in CSS pixels) of current snapshot">{cur.w.width}x{cur.w.height}</Row>
+              <ButtonGroup>
+              <button onClick={togglePaused}>
+                <FiberManualRecordIcon fontSize="small"/>
+                resume</button>
+              <button
+                title="import recording"
+                onClick={() => {document.getElementById("fileInput")?.click()}}>
+                  <FolderOpenIcon fontSize="small"/>
+                  open
+              </button>
+              <button
+                title="export recording"
+                onClick={onExport}>
+                  <SaveIcon fontSize="small"/>
+                  save
+              </button>
+              </ButtonGroup>
+          </Toolbar>
+        </Toolbar>}
+        {/* Hidden input, needed for upload */}
+        <input type="file" id="fileInput" hidden onChange={onImport}/>
+      </Hug>}
+    </Col>
   );
 }

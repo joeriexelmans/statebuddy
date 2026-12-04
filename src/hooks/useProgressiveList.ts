@@ -10,7 +10,7 @@ function whatToKeep<T>({n, list: prevList}: StateType<T>, list: T[]) {
   return (list === prevList) ? n : monotonicPrefix(prevList, list);
 }
 
-const CHUNK_SIZE = 20;
+const CHUNK_SIZE = 50;
 
 export function useProgressiveList<T>(list: T[]) {
   const [state, setState] = useState({n: 0, list});

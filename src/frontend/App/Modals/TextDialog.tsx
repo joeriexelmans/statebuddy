@@ -8,7 +8,7 @@ import { Overlay } from "../Components/Overlay";
 import { WithSetters } from "@/frontend/util/partial_setter";
 
 export const codeStyle = {
-  // padding: 1,
+  padding: 1,
   fontFamily: "'Roboto Mono', monospace",
   fontSize: '10pt',
   border: '1px solid var(--separator-color)',
@@ -73,7 +73,7 @@ export function TextDialog(props: WithSetters<{text: string}> & {closeModal: () 
         }}
         onChange={e=>props.setText(e.target.value)}
         value={props.text}
-        onFocus={e => e.target.select()}
+        // onFocus={e => e.target.select()}
         spellCheck={false}
         />
     </Overlay>

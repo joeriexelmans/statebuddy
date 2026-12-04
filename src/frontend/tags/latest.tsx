@@ -31,7 +31,8 @@ const app = (
         <h3>... and went to <a href="https://static1.squarespace.com/static/50e08e65e4b0c2f4976972df/t/588a2e70725e25b6981e64d1/1485450864394/Chiang+Hell+Is+the+Absence+of+God.pdf">heaven</a>.</h3>
       </CrashScreen>
     }>
-      {searchParams.get("spy")==="1" ? <SpyingApp/> : <NonSpyingApp />}
+      <SpyingApp/>
+      {/* {searchParams.get("spy")==="1" ? <SpyingApp/> : <NonSpyingApp />} */}
     </ErrorBoundary>
   </LayoutBuddy>
   // </StrictMode>

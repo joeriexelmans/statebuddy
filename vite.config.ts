@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import path from "node:path";
 import {hashedDir} from "./vite-plugin-hashed-dir";
 import pluginGitRev from './vite-plugin-git-rev';
+import visualizer from 'rollup-plugin-visualizer';
 
 const output = {
   entryFileNames: "assets/[name]_[hash:16].js",
@@ -15,18 +16,35 @@ const output = {
         name: 'mqtt',
       },
       {
-        test: "src/App/Logo/Logo.tsx",
+        test: "src/frontend/App/Logo/",
         name: 'logo',
       },
       {
         test: "node_modules/react-dom/",
         name: 'react-dom',
       },
-      // CBOR could be split off, but it is tiny (only 28 KB)
-      // {
-      //   test: "node_modules/cbor-x/",
-      //   name: 'cbor-x',
-      // },
+      {
+        test: "node_modules/web-tree-sitter/",
+        name: 'web-tree-sitter',
+      },
+      {
+        test: "node_modules/@mui/",
+        name: '@mui',
+      },
+      // // CBOR could be split off, but it is tiny (28 KB)
+      // // {
+      // //   test: "node_modules/cbor-x/",
+      // //   name: 'cbor-x',
+      // // },
+      // // Immutable is also tiny (64 KB)
+      // // {
+      // //   test: "node_modules/immutable/",
+      // //   name: 'immutable',
+      // // },
+      {
+        test: "node_modules/",
+        name: 'node_modules',
+      },
     ]
   }
 }
@@ -41,6 +59,11 @@ export default defineConfig(({mode}) => {
       hashedDir(),
       react(),
       pluginGitRev(),
+      visualizer({
+        filename: "bundle-analysis.html",
+        gzipSize: true,
+        
+      }),
     ],
     resolve: {
       alias: {
@@ -58,7 +81,7 @@ export default defineConfig(({mode}) => {
     },
     publicDir: "public",
     build: {
-      sourcemap: true,
+      // sourcemap: true,
       outDir: path.resolve(import.meta.dirname, "dist"),
       rollupOptions: {
         input: ["index.html", "404.html", "tags/latest.html"],
