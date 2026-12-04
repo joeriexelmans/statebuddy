@@ -8,11 +8,11 @@ import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
 import { Scrollable } from "@/frontend/App/Components/Scrollable";
 import { NowContext } from "@/frontend/App/NowContext";
 import { getSimTime } from '@/frontend/App/time';
-import { SimulatorStuff } from "@/frontend/hooks/useInteractiveSimulator";
+import { SimulatorStuff, StateBuddyTraceState } from "@/frontend/hooks/useInteractiveSimulator";
 import { Col, Hug } from "@/frontend/layout/Core";
 import { saveExtTransitions } from '@/languages/devs/serialize_trace';
 import { PropertyTrace } from "@/mtl-checker/mtl_types";
-import { Dispatch, memo, SetStateAction, useCallback, useContext, useEffect, useRef } from 'react';
+import { Dispatch, memo, SetStateAction, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DeepSetter } from "../../../util/partial_setter";
 import { AppState } from '../../App.state';
 import { DoubleClickButton } from '../../Components/DoubleClickButton';
@@ -25,6 +25,10 @@ import { TraceView } from '../../migrations/v2_types';
 import { CoupledDEVSTraceItem } from '../../Trace/CoupledDEVSTrace';
 import classes from "../../Trace/CoupledDEVSTrace.module.css";
 import { ResizeHandle } from '../ResizeHandle';
+import { useIncrementalMemo } from "@/hooks/useIncrementalMemo";
+import { monotonicPrefix } from "@/util/array_utils";
+import { useProgressiveList } from "@/hooks/useProgressiveList";
+import { useDetectChange2 } from "@/hooks/useDetectChange";
 
 type TracesProps = {
   state: AppState,
@@ -34,6 +38,9 @@ type TracesProps = {
   isExpanded: boolean,
 };
 
+const RENDER_CHUNK_SIZE = 100;
+const INITIAL_CHUNK_SIZE = 0;
+
 export function TracesPanel({
   state,
   setState,
@@ -41,6 +48,7 @@ export function TracesPanel({
   activePropertyTrace,
   isExpanded,
 }: TracesProps) {
+
   const {savedTraces, plants, interactive: {time}} = state.execution;
   const {setSavedTraces, setInteractive: {setTime}} = setState.setExecution;
   const {height} = state.view.trace;
@@ -48,6 +56,8 @@ export function TracesPanel({
   const { trace } = simulator;
 
   const now = useContext(NowContext);
+
+  const sliced = useProgressiveList(trace?.trace||[]);
 
   const onSaveTrace = useCallback(() => {
     if (trace) {
@@ -58,24 +68,32 @@ export function TracesPanel({
       ])
     }
   }, [trace, setSavedTraces, now]);
-
+    
   const scrollRef = useRef<any>(null);
   const refHandle = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let canceled = false;
     if (state.view.trace.autoScroll) {
       // because effects run *after* re-render, we should find our possibly newly added trace item with the following querySelector:
       if (trace) {
-        const el = document.querySelector(`#trace-item-${trace.idx}`);
-        el?.scrollIntoView({
-          block: "nearest",
-          behavior: "smooth",
-          // @ts-ignore
-          container: "nearest", // <-- only scroll the innermost scrollable view - not supported in FF :(
-        });
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (!canceled) {
+              const el = document.querySelector(`#trace-item-${Math.min(trace.idx, sliced.length-1)}`);
+              el?.scrollIntoView({
+                block: "nearest",
+                behavior: "smooth",
+                // @ts-ignore
+                container: "nearest", // <-- only scroll the innermost scrollable view - not supported in FF :(
+              });
+            }
+          })
+        })
       }
     }
-  }, [trace?.idx]);
+    return () => { canceled = true };
+  }, [trace?.idx, sliced.length === trace?.trace.length || sliced?.length]);
 
   return <Col>
     <Hug className={appStyles.shadowBelow}>
@@ -102,7 +120,7 @@ export function TracesPanel({
         setState={setState.setView.setScroll.setTrace._setShallow}
         ref={scrollRef}
       >
-        {trace.trace.map((item, i) =>
+        {sliced.map((item, i) =>
           <CoupledDEVSTraceItem
             key={i}
             id={`trace-item-${i}`}

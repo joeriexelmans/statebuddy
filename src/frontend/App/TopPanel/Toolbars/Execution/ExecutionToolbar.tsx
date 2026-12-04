@@ -23,8 +23,6 @@ type ExecutionProps = {
   displayTime: number,
 };
 
-const toolbarStyle = {columnGap: '1em'};
-
 export const ExecutionToolbar = memo(function ExecutionToolbar({interactive, setInteractive, simulator, showKeys, displayTime, refreshDisplayTime}: ExecutionProps) {
   const nextWakeup = infinityIfUndefined(simulator.nextWakeup);
   const {currentTraceItem, simulatorCallbacks} = simulator;
@@ -33,7 +31,7 @@ export const ExecutionToolbar = memo(function ExecutionToolbar({interactive, set
 
   // User clicked play / pause:
 
-  return <Toolbar hug style={toolbarStyle}>
+  return <Toolbar hug>
     {/* init / clear */}
     <ButtonGroup>
       <InitClear

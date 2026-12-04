@@ -4,7 +4,6 @@ export function NicelyCentered({children, style}: PropsWithChildren<{style: CSSP
   return <div style={{
     display: 'grid',
     placeItems: 'center',
-    // height: '100%',
     ...style,
   }}>
     {children}

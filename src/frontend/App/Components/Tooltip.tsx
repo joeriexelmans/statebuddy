@@ -13,6 +13,7 @@ export type TooltipProps = {
 
 export function Tooltip({tooltip, children, align, error, above, showWhen, style}: PropsWithChildren<TooltipProps> & HTMLAttributes<Element>) {
   const [hidden, setHidden] = useState(false);
+  // return children;
   return <Row
     className={[
       classes.tooltipOuter,
@@ -25,12 +26,12 @@ export function Tooltip({tooltip, children, align, error, above, showWhen, style
     onMouseEnter={() => setHidden(false)}
   >
     {children}
-    {/* {!hidden && tooltip &&
+    {!hidden && tooltip &&
       <Hug className={classes.blurOnHover} onClick={() => setHidden(true)}>
         <div className={classes.tooltipArrow}/>
         <div className={classes.tooltipInner}>
           {tooltip}
         </div>
-      </Hug>} */}
+      </Hug>}
   </Row>;
 }

@@ -12,6 +12,7 @@ import { MouseIcon } from "../../MouseIcon";
 
 import PanToolIcon from '@mui/icons-material/PanTool';
 import ControlCameraIcon from '@mui/icons-material/ControlCamera';
+import { Hug } from "@/frontend/layout/Core";
 
 const insertModes: [ToolMode, string, ReactElement, ReactElement][] = [
   ["select", "select, move, resize", <HighlightAltSharpIcon fontSize="small"/>, <kbd>Esc</kbd>],
@@ -89,6 +90,7 @@ export const ToolSelect = memo(function ToolSelect({mouseMap, setMouseMap, showK
       }
       const extraToolTip = mappedTo.length > 0 ? `\nmapped to: ${mappedTo.join('+')} mouse button` : "";
       return <KeyInfo key={m} keyInfo={keyInfo}>
+        <Hug style={{position: 'relative'}}>
         <Tooltip tooltip={hint + extraToolTip}>
           <TwoStateButton
             active={rightMouseMode===m || leftMouseMode===m || middleMouseMode === m}
@@ -106,6 +108,7 @@ export const ToolSelect = memo(function ToolSelect({mouseMap, setMouseMap, showK
             </div>
           </TwoStateButton>
         </Tooltip>
+        </Hug>
       </KeyInfo>;
     })}
   </>;

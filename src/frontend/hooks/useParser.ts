@@ -4,6 +4,7 @@ import { parseStatechart } from "@/languages/statecharts/parser/parser";
 import { useCustomMemo } from "@/hooks/useCustomMemo";
 import { DeclaredInput } from "../App/migrations/v4_types";
 import { VisualEditorState } from "../App/VisualEditor/VisualEditor.state";
+import { arraysEqual } from "@/util/is_equal";
 
 export function useParser(
   editorState: VisualEditorState,
@@ -31,7 +32,7 @@ export function useParser(
 
     // custom compare fn:
     ([prevTopo, prevDeclaredInputs, prevDeclaredOutputs], [nextTopo, nextDeclaredInputs, nextDeclaredOutputs]) => {
-      if (prevDeclaredInputs !== nextDeclaredInputs) return false;
+      if (!arraysEqual(prevDeclaredInputs, nextDeclaredInputs, (a, b) => a.event === b.event)) return false;
       if (prevDeclaredOutputs !== nextDeclaredOutputs) return false;
       return topologiesEqual(prevTopo, nextTopo);
   });

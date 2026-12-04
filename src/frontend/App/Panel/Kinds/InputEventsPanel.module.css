@@ -1,0 +1,22 @@
+.hideUnlessParentHover {
+  visibility: hidden;
+}
+*:hover > .hideUnlessParentHover, .hideUnlessParentHover:hover {
+  visibility: unset;
+}
+.delIcon:hover {
+  color: var(--error-color);
+}
+.delIcon:active {
+  padding-left: 1px;
+  padding-top: 1px;
+}
+.transparentButton {
+  background: transparent !important;
+  border-width: 0 !important;
+  height: 26px !important;
+  border-radius: 6px !important;
+}
+.transparentButton:hover {
+  background: var(--light-accent-color) !important;
+}

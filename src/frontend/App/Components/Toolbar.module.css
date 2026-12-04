@@ -1,7 +1,7 @@
 .toolbar {
-  /* display: flex;
-  align-items: end;
-  flex-wrap: wrap; */
+  flex-wrap: wrap;
+  column-gap: 1.5em;
+  align-items: center;
 }
 
 /* We make *every* button in buttonGroup round on all corners */

@@ -4,6 +4,7 @@
 
 html {
   height: 100dvh;
+  overflow: clip;
 }
 
 body {

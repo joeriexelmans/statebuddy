@@ -50,14 +50,14 @@ export function TimeToolbar({interactive, setInteractive, simulator, showKeys, d
     </ButtonGroup>
 
     {/* time, next */}
-    <Toolbar style={{columnGap:'1em'}}>
+    <Toolbar>
       <Tooltip tooltip="current simulated time">
         <Label>
           <AccessTimeIcon fontSize="small"/>
           <div style={{
             position: 'absolute',
-            marginTop: -4,
-            marginLeft: 17,
+            marginTop: 19,
+            marginLeft: 25,
             height: 4,
             borderWidth: 0,
             borderBottomLeftRadius: 4,
@@ -65,19 +65,21 @@ export function TimeToolbar({interactive, setInteractive, simulator, showKeys, d
             backgroundColor: catchingUp
               ? 'var(--firing-transition-color)'
               : 'var(--accent-border-color)',
-            width: Math.min(progress, 1)*56,
+            width: `${Math.min(progress, 1)*4.2}em`,
             }}
             title={catchingUp
               ? "running behind schedule! (maybe slow down a bit so i can catch up?)"
               : "are we there yet?"}
             />
+          <ButtonGroup>
           <input
             type="text"
             disabled={!currentTraceItem}
-            value={formattedDisplayTime}
+            value={formattedDisplayTime+'s'}
             readOnly={true}
-            style={{width:56, cursor: 'not-allowed'}}
+            style={{width:'4.6em', cursor: 'not-allowed', textAlign: 'right'}}
             />
+          </ButtonGroup>
         </Label>
       </Tooltip>
 
@@ -88,9 +90,9 @@ export function TimeToolbar({interactive, setInteractive, simulator, showKeys, d
             <input
               type="text"
               disabled={!currentTraceItem}
-              value={formatTime(nextWakeup)}
+              value={formatTime(nextWakeup)+'s'}
               readOnly={true}
-              style={{width:56, cursor: 'not-allowed'}}
+              style={{width: '4.6em', cursor: 'not-allowed', textAlign: 'right'}}
             />
           </Label>
         </Tooltip>

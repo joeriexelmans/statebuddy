@@ -70,7 +70,9 @@ type ReproduceableTraceInput = {
 function computeFresh({interactive, cE}: ReproduceableTraceInput) {
   if (interactive.trace && cE) {
     // console.log('restore fresh');
+    console.time('compute fresh');
     const trace = restoreTrace(interactive.trace, cE) as DEVSTrace<CoupledState, RaisedEvent>;
+    console.timeEnd('compute fresh');
     return {
       trace,
       idx: interactive.idx < 0 ? trace.length-1 : interactive.idx,
@@ -88,18 +90,23 @@ function computeIncremental(
     // => recompute entire trace!
     return computeFresh({interactive: newPersistentState, cE: newCE});
   }
-
   if (oldPersistentState === newPersistentState) return oldOutput; // no change, use memoized value
+
   
+
   if (oldPersistentState.trace && newPersistentState.trace) {
     const commonPrefixLen = monotonicPrefix(oldPersistentState.trace.trace, newPersistentState.trace.trace);
+
     const keepUntilIdx = oldOutput!.trace.findLastIndex(el => {
       return el.simtime <= newPersistentState.trace!.lastSimTime;
     });
     const keep = sliceIfNecessary(oldOutput!.trace, 0, keepUntilIdx+1);
-    const trace = restoreTraceIncremental(keep,
-      sliceIfNecessary(oldPersistentState.trace.trace, commonPrefixLen), // <-- It doesn't matter if we use commonOld or commonNew. They are the same.
-      newPersistentState.trace.lastSimTime, newCE!);
+    const trace = restoreTraceIncremental(
+      keep,
+      sliceIfNecessary(newPersistentState.trace.trace, commonPrefixLen), // <-- only the 'new' part
+      newPersistentState.trace.lastSimTime,
+      newCE!);
+    
     return {
       trace,
       idx: newPersistentState.idx < 0 ? trace.length-1 : newPersistentState.idx,
@@ -246,6 +253,8 @@ export function useInteractiveSimulator(
     nextWakeup: number, // <-- point in time to jump to
     skipTime: boolean, // <-- whether we 'jump' forward in time (because user hit <Tab>), or whether the timed transition simply had to happen because it was time for it to fire (i.e., in real-time simulation)
   ) => {
+    // console.log('firenexttimed');
+    
     return {
       trace: prev.trace && {
         trace: forgetFuture(prev),
@@ -276,7 +285,7 @@ export function useInteractiveSimulator(
       const wallclkDelay = getWallClkDelay(interactive.time, nextWakeup, Math.round(now()));
       if (wallclkDelay !== Infinity) {
         timeout = setTimeout(
-          () => fireNextTimedTransition(interactive, nextWakeup, false),
+          () => setInteractive._setShallow(interactive => fireNextTimedTransition(interactive, nextWakeup, false)),
           wallclkDelay,
         );
       }
@@ -284,7 +293,7 @@ export function useInteractiveSimulator(
     return () => {
       if (timeout) clearTimeout(timeout);
     }
-  }, [interactive, nextWakeup, fireNextTimedTransition, now]);
+  }, [interactive, setInteractive._setShallow, nextWakeup, fireNextTimedTransition, now]);
 
   // Back/Next: controlled by arrow keys on the keyboard
   const onBack = useCallback(() => {

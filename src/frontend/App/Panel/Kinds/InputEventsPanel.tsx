@@ -25,6 +25,8 @@ import { useDetectChange2 } from "@/hooks/useDetectChange";
 import { parseText } from "@/languages/statecharts/text/parser/parser";
 import { evalSCExpr } from "@/languages/statecharts/text/interpreter";
 import { prefixCoupledInputEvent } from "@/frontend/hooks/useCoupledExecution";
+import { Col, Hug, Row } from "@/frontend/layout/Core";
+import classes from "./InputEventsPanel.module.css";
 
 type ShowInputEventsProps = {
   inputEvents: Set<string>, // <-- input events from the abstract syntax
@@ -102,32 +104,9 @@ export const InputEventsPanel = memo(function ShowInputEvents({
   }
 
   return <>
-    <style>{`
-      .hideUnlessParentHover {
-        visibility: hidden;
-      }
-      *:hover > .hideUnlessParentHover, .hideUnlessParentHover:hover {
-        visibility: unset;
-      }
-      .delIcon:hover {
-        color: var(--error-color);
-      }
-      .delIcon:active {
-        padding-left: 1px;
-        padding-top: 1px;
-      }
-      .transparentButton {
-        background: transparent !important;
-        border-width: 0 !important;
-        height: 26px !important;
-        border-radius: 6px !important;
-      }
-      .transparentButton:hover {
-        background: var(--light-accent-color) !important;
-      }
-    `}</style>
-    <div style={{
+    <Col style={{
       overflowX: 'clip',
+      alignItems: 'start',
     }}>
     {everything.map(inputToRender => {
       const occursInAST = inputEvents.has(inputToRender.event);
@@ -140,34 +119,37 @@ export const InputEventsPanel = memo(function ShowInputEvents({
           ? `raise input event\n(without parameter)`
           : `event does not\noccur in Statechart`} align="left">
           <button
-            className="transparentButton"
-            // style={{
-            // }}
+            className={classes.transparentButton}
+            style={{
+              padding: 0,
+              display: 'flex',
+              flexWrap: 'nowrap',
+              alignItems: 'center',
+            }}
             disabled={!occursInAST}
             onClick={() => raiseThisEvent()}
             >
             ↘{inputToRender.event}
-            {occursInAST && <span className="hideUnlessParentHover">
+            {occursInAST && <span className={classes.hideUnlessParentHover}>
               <BoltIcon fontSize="small"/>
             </span>}
           </button>
         </Tooltip>
       );
-      return <div key={inputToRender.event} style={{display: 'flex', flexDirection: 'row'}}>
-        <div className={styles.inputEvent} style={{
-          display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'center',
-          padding: 0,
+      return <Row key={inputToRender.event}>
+        <Toolbar className={styles.inputEvent} style={{
+          // padding: 0,
           cursor: occursInAST ? undefined : 'not-allowed',
           }}>
           {/* Button to raise the event without parameter */}
+          <Hug>
           {occursInAST
             ? raiseButton
             : <TinyDeleteIconHover
                 onClick={() => setDeclaredInputs(ins => ins.filter(e => e.event !== inputToRender.event))}
                 tooltip="delete declared event"
               >{raiseButton}</TinyDeleteIconHover>}
+          </Hug>
           {/* One button for each parameter */}
           {(inputToRender.savedParams || []).map(p =>
             <TinyDeleteIconHover
@@ -175,28 +157,31 @@ export const InputEventsPanel = memo(function ShowInputEvents({
               onClick={() => delParam(inputToRender.event, p)}
               >
               <Tooltip tooltip={occursInAST ? `raise input event\nwith this parameter` : `event does not\noccur in Statechart`}>
+                <Hug>
                 <button
-                  className="eventParam transparentButton"
+                  className={`${classes.eventParam} ${classes.transparentButton}`}
                   style={{
                     fontFamily: 'Roboto Mono, monospace',
                     display: 'flex',
                     alignItems: 'center',
+                    flexWrap: 'nowrap',
+                    padding: 0,
                   }}
                   disabled={!occursInAST}
                   onClick={() => raiseThisEvent(p)}
                   >
-                  (<PreSyntaxHiglighted txt={p}/>)
-                  {/* {p} */}
-                  {occursInAST && <span className="hideUnlessParentHover">
+                  <PreSyntaxHiglighted txt={p}/>
+                  {occursInAST && <span className={classes.hideUnlessParentHover}>
                     <BoltIcon fontSize="small"/>
                   </span>}
                 </button>
+              </Hug>
               </Tooltip>
             </TinyDeleteIconHover>
           )}
-        </div>
+        </Toolbar>
         {/* Input element for adding parameter */}
-        <div className="" style={{display: 'flex'}}>
+        {/* <Hug> */}
           <Tooltip tooltip={`add event parameter\n<Enter> to add`}>
             <Toolbar>
               <form
@@ -222,12 +207,12 @@ export const InputEventsPanel = memo(function ShowInputEvents({
               </form>
             </Toolbar>
           </Tooltip>
-        </div>
-      </div>;
+        {/* </Hug> */}
+      </Row>;
     })}
-    </div>
+    </Col>
     {/* Manually declare event */}
-    <Toolbar style={{columnGap: '1em'}}>
+    <Toolbar>
       <ButtonGroup style={{flexGrow: 2}}>
         <form
           onSubmit={e => {e.preventDefault(); setDeclaredInputs(ins => ins.some(e => e.event === declareTxt) ? ins : [...ins, {event: declareTxt, savedParams: [], paramTxt: ""}])}}
@@ -242,11 +227,13 @@ export const InputEventsPanel = memo(function ShowInputEvents({
             onChange={e => setDeclareTxt(e.target.value)}
             />
           </Tooltip>
+          <Hug>
           <Tooltip tooltip="add declaration">
             <button type="submit" disabled={declaredInputs.some(e => e.event === declareTxt)}>
               <AddIcon fontSize="small"/>
             </button>
           </Tooltip>
+          </Hug>
         </form>
       </ButtonGroup>
       <ButtonGroup>
@@ -262,13 +249,13 @@ export const InputEventsPanel = memo(function ShowInputEvents({
 });
 
 function SyntaxHighlightedInput({value, setValue, placeholder}: {value: string, setValue: (value: string) => void, placeholder: string}) {
-  const width = (Math.max(placeholder.length, value.length) +0.5)+'ch';
+  // const width = (Math.max(placeholder.length, value.length) +0.5)+'ch';
   return <Overlay background={value && <PreSyntaxHiglighted txt={value}/>}>
     <input
       type="text"
       style={{
         ...codeStyle,
-        width,
+        fieldSizing: 'content',
         height: '2em',
         overflow: 'visible',
         fontFamily: "'Roboto Mono', monospace",
@@ -291,10 +278,10 @@ function SyntaxHighlightedInput({value, setValue, placeholder}: {value: string, 
 function PreSyntaxHiglighted({txt}: {txt: string}) {
   const highlight = syntaxHighlight(`[${txt}]`);
   const ranges = highlight.ranges.map(r => ({...r, start: r.start-1, end: r.end-1})) || [];
-  const width = ((txt.length) +0.5)+'ch';
+  // const width = ((txt.length) +0.5)+'ch';
   return <pre style={{
         ...codeStyle,
-        width,
+        // width,
         borderRadius: 6,
         height: '2em',
         borderColor: 'transparent',
@@ -315,7 +302,7 @@ function evalActionLangExpr(exprTxt: string): any {
 function TinyDeleteIconHover({children, tooltip, onClick}: PropsWithChildren<{onClick: ()=>void, tooltip?: string | ReactNode}>) {
   return <div style={{position: 'relative'}}>
     {children}
-    <div className="hideUnlessParentHover delIcon" style={{position: 'absolute', zIndex: 10, top:-12,left:-6}}>
+    <div className={`${classes.hideUnlessParentHover} ${classes.delIcon}`} style={{position: 'absolute', zIndex: 10, top:-12,left:-6}}>
         <Tooltip tooltip={tooltip} above align="left">
           <CancelIcon fontSize="inherit" onClick={onClick} style={{cursor: 'default'}}/>
         </Tooltip>

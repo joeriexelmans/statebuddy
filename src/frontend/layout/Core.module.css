@@ -6,7 +6,8 @@
 .layoutBuddy * {
   flex: 1 1 auto;
   box-sizing: border-box;
-  align-items: inherit;
+  /* align-items: inherit; */
+
   flex-direction: inherit;
   /* justify-content: inherit; */
 }

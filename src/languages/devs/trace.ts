@@ -26,7 +26,7 @@ export type DEVSTrace<T,E> = DEVSTraceItem<T,E>[]; // <-- always at least one it
 
 // Transforms a DEVS component with state-type T into a DEVS component with state-type DEVSTract<T>.
 // The behavior remains exactly the same, except that runtime errors are caught and appended to the end of the trace.
-export function makeTracedDEVS<T,E>(devs: DEVSComponent<T,E>): DEVSComponent<DEVSTrace<T,E>,E> {
+export function makeTracedDEVS<T,E>(devs: DEVSComponent<T,E>, maxLen?: number): DEVSComponent<DEVSTrace<T,E>,E> {
   return {
     initial: () => {
       // initial is trace with one item:
@@ -51,7 +51,7 @@ export function makeTracedDEVS<T,E>(devs: DEVSComponent<T,E>): DEVSComponent<DEV
       return [
         outputEvents,
         [
-          ...trace,
+          ... ((maxLen === undefined) ? trace : trace.slice(-maxLen+1)),
           {
             kind: "intTransition",
             simtime,
@@ -67,7 +67,7 @@ export function makeTracedDEVS<T,E>(devs: DEVSComponent<T,E>): DEVSComponent<DEV
       const lastState = lastItem.newState;
       const newState = devs.extTransition(simtime, lastState, bagOfInputs);
       return [
-        ...trace,
+          ... ((maxLen === undefined) ? trace : trace.slice(-maxLen+1)),
         {
           kind: "extTransition",
           simtime,

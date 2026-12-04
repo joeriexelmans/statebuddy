@@ -81,7 +81,7 @@ export function PersistentApp({appState, setAppState}: WithSetters<{appState: Ap
   const [modelSize, setModelSize] = useState<ModelSize>({original: 0, compressed: 0});
 
   const encodeToURL = useCallback(async ({syntax: {editorState: {current}, ...restSyntax}, ...restAppState}: AppState) => {
-    console.time('make URL');
+    // console.time('make URL');
     const appStateWithoutUndo: AppState = {
       syntax: {
         editorState: {
@@ -96,7 +96,7 @@ export function PersistentApp({appState, setAppState}: WithSetters<{appState: Ap
     // @ts-ignore: this works...
     const cborBuf = CBOR.encode(appStateWithoutUndo) as ArrayBuffer;
     const cborZipBuf = await deflateBuffer(new Uint8Array(cborBuf));
-    console.timeEnd('make URL');
+    // console.timeEnd('make URL');
 
     // console.log('CBOR', cborBuf.byteLength, 'bytes');
     // console.log('CBOR zipped', cborZipBuf.byteLength, 'bytes');
@@ -182,7 +182,7 @@ export function PersistentApp({appState, setAppState}: WithSetters<{appState: Ap
     },
   );
 
-  return <div>
+  return <>
     {err ? <CrashScreen>
             <h1>Failed to restore state from URL</h1>
             <div style={{height: '2em'}}/>
@@ -201,5 +201,5 @@ export function PersistentApp({appState, setAppState}: WithSetters<{appState: Ap
             />
           : <div>Restoring state ...</div>
     }
-  </div>
+  </>
 }

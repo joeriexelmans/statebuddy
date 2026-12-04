@@ -69,8 +69,8 @@ export const SpeedControl = memo(function SpeedControl({
 (e.g., a value of '2' means:
 twice as fast as wall clock time)`}>
         <EnterText id="number-timescale"
-          value={time.scale.toFixed(3)}
-          style={{width:40}}
+          value={(time.scale < 1 ? `1/${1/time.scale}`:time.scale)+'x'}
+          style={{width:'3.7em', textAlign: 'center'}}
           onEnter={str => onTimeScaleChange(str, Math.round(now()))}
         />
       </Tooltip>

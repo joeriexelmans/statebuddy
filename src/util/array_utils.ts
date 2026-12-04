@@ -48,9 +48,9 @@ export function sliceIfNecessary<T>(arr: T[], start: number, end?: number) {
 
 // For two arrays with monotonically increasing/decreasing values, check if one is a prefix of the other, and if so, return the index of where to slice either array to obtain the prefix.
 export function monotonicPrefix<T>(a: T[], b: T[]) {
-  const maxLen = Math.max(a.length, b.length);
-  if (a[maxLen-1] === b[maxLen-1]) {
-    return maxLen;
+  const minLen = Math.min(a.length, b.length);
+  if (a[minLen-1] === b[minLen-1]) {
+    return minLen;
   }
   return 0;
 }

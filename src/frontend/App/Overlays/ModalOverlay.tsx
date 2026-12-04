@@ -1,7 +1,7 @@
 import { HTMLAttributes, PropsWithChildren, ReactElement } from "react";
 
 import styles from "./ModalOverlay.module.css";
-import { Hug } from "@/frontend/layout/Core";
+import { Col, Hug } from "@/frontend/layout/Core";
 
 export function ModalOverlay(props: PropsWithChildren<{modal: ReactElement|null, closeModal: () => void}>) {
   return <>
@@ -28,8 +28,8 @@ export function Centered({children, style, ...rest}: PropsWithChildren<HTMLAttri
     }}
     {...rest}
   >
-    <div style={{maxHeight: '100vh', overflow: 'auto'}}>
+    <Col style={{maxHeight: '100vh', overflow: 'auto'}}>
       {children}
-    </div>
+    </Col>
   </div>;
 }

@@ -124,7 +124,7 @@ export const TopPanel = memo(function TopPanel(props: TopPanelProps) {
               type="text"
               placeholder='model name'
               value={modelName}
-              style={{width:Math.max(modelName.length*6.5, 100)}}
+              style={{fieldSizing: 'content'}}
               onChange={e => setAppState.setView.setTopPanel.setModelName(e.target.value)}
               className={styles.description}
               />

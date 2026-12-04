@@ -46,9 +46,6 @@ export function Toolbar({hug, spread, children, style, ...rest}: ToolbarProps & 
     style={{
       flexGrow: hug ? 0 : undefined,
       justifyContent: spread ? 'space-between' : undefined,
-      flexWrap: 'wrap',
-      columnGap: '2em',
-      alignItems: 'center',
       ...style,
     }}
     {...rest}>

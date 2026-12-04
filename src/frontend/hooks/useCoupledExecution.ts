@@ -23,7 +23,11 @@ export function useCoupledExecution(ast: AbstractSyntax|undefined, declaredInput
     [plantsState]
   );
 
-  const tracedSC2DEVS = useMemo(() => ast && makeTracedDEVS(sc2DEVS(ast)), [ast]);
+  const tracedSC2DEVS = useMemo(() =>
+    ast && makeTracedDEVS(
+        sc2DEVS(ast),
+        2, // <-- every statechart execution step contains the current state and the previous state (we use this to render a bit more information about what is going on, for instance, show "output steps" differently)
+      ), [ast]);
 
   const effectivelyConnected = ast && useConnect(ast, declaredInputs, plantsState).effectivelyConnected || [];
 
@@ -56,7 +60,11 @@ export function useCoupledExecution(ast: AbstractSyntax|undefined, declaredInput
     return ast && makeTracedDEVS<CoupledState, RaisedEvent>(makeCoupledDEVS(
       {
         sc: tracedSC2DEVS!,
-        ...Object.fromEntries(plantInstances.map(([id, plant]) => [id, makeTracedDEVS(plant.plant.execution)])),
+        ...Object.fromEntries(plantInstances.map(([id, plant]) =>
+          [id, makeTracedDEVS(
+            plant.plant.execution,
+            2, // <-- see comment above when making statechart traced DEVS.
+          )])),
       },
       {
         // hard-wired connections:
