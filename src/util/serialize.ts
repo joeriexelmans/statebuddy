@@ -1,24 +1,38 @@
 import { blake3 } from '@noble/hashes/blake3.js';
 import { transformJSON } from "./json";
 import { ByteReader, ByteWriter } from "./byte_writer";
-import fakeIndexedDB from 'fake-indexeddb';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
 const TAGS = {
-  NULL:      0,
-  UNDEFINED: 1,
-  TRUE:      2,
-  FALSE:     3,
-  VARINT:    4,
-  DOUBLE:    5,
-  STRING:    6,
-  ARRAY:     7,
-  OBJECT:    8,
-  MAP:       9,
-  SET:       10,
-  IDREF:     11,
+  UNDEFINED:   0x00,
+  NULL:        0x01,
+  FALSE:       0x02,
+  TRUE:        0x03,
+
+  LONGINT:    0x04,
+  LONGNEGINT: 0x05,
+  LONGARRAY:  0x06,
+  LONGOBJECT: 0x07,
+  LONGSET:    0x08,
+  LONGMAP:    0x09,
+  LONGSTRING: 0x0a,
+  DOUBLE:     0x0b,
+  IDREF:      0x0c,
+
+  // room for a bunch more types //
+
+  // data types that encode a small (0..15 integer) into the last 4 bits of the tag
+  SMALLNEGINT: 0x10,
+  SMALLINT:    0x20,
+  SMALLARRAY:  0x30,
+  SMALLOBJECT: 0x40,
+  SMALLSET:    0x50,
+  SMALLMAP:    0x60,
+  SMALLSTRING: 0x70,
+
+  // room for a bunch more types //
 }
 
 const RESERVE = 2048;
@@ -27,7 +41,7 @@ const HASH_LEN = 32;
 
 type ID = Uint8Array<ArrayBuffer>;
 
-type StoreItem = {
+export type StoreItem = {
   bf: Uint8Array<ArrayBuffer>, // data buffer
   dp: ID[], // dependencies
   rc: number, // reference count
@@ -61,19 +75,9 @@ export function makeStore(dbFactory: IDBFactory) {
   const cache3 = new Map<string, Promise<any>>; // also for loading
 
   async function put(value: any, expiry: Date) {
-    // start DB transaction...
-    const db = await dbPromise;
-    const tx = db.transaction(["store", "roots"], "readwrite");
-    const store = tx.objectStore("store");
-    const roots = tx.objectStore("roots");
-
-    // create ByteWriter
-    const w = new ByteWriter(RESERVE);
-    const allocated = [] as string[];
-    const reused = [] as string[];
 
     // recursive serialization function
-    async function pin(value: any, path: string[]): Promise<[number, ID[]]> {
+    async function pin(value: any, path: string[]): Promise<ID[]> {
       const cachedHash = cache.get(value);
       if (cachedHash) {
         // hash in cache -> store lookup
@@ -84,70 +88,69 @@ export function makeStore(dbFactory: IDBFactory) {
           tx.addEventListener('complete', () => reused.push(path.join('.')));
           // return existing hash
           w.u8(TAGS.IDREF);
-          return [
-            1 + w.bytes(new Uint8Array(cachedHash)),
-            [cachedHash], // you'll depend on me
-          ];
+          w.bytes(cachedHash);
+          return [cachedHash]; // you'll depend on me
         }
         console.warn("cached but not in store: ", value);
       }
       // hash not in cache -> recursively serialize
-      const [ourSize, ourDeps] = await transformJSON<Promise<[number, ID[]]>>(value, {
+      const posBefore = w.pos;
+      const ourDeps = await transformJSON<Promise<ID[]>>(value, {
         null: async () => {
           w.u8(TAGS.NULL);
-          return [1, []]; // one byte written
+          return [];
         },
         undefined: async () => {
           w.u8(TAGS.UNDEFINED);
-          return [1, []]; // one byte written
+          return [];
         },
         boolean: async b =>  {
           w.u8(b ? TAGS.TRUE : TAGS.FALSE);
-          return [1, []]; // one byte written
+          return [];
         },
         number: async n => {
-          if (Number.isInteger(n) && n >= 0) {
-            w.u8(TAGS.VARINT);
-            return [1 + w.varint(n), []];
+          if (Number.isSafeInteger(n)) {
+            // Note: in JavaScript, 0 and -0 are different numbers.
+            // We preserve this distinction in our serialization.
+            if (n < 0 || Object.is(n, -0))
+              serializeShortLong(w, -n, 'SMALLNEGINT', 'LONGNEGINT');
+            else
+              serializeShortLong(w, n, 'SMALLINT', 'LONGINT');
           }
           else {
             w.u8(TAGS.DOUBLE);
             w.f64(n);
-            return [9, []];
           }
+          return [];
         },
         string: async s => {
-          w.u8(TAGS.STRING);
-          return [1 + serializeString(s, w), []];
+          serializeString(s, w);
+          return [];
         },
         array: async a => {
-          w.u8(TAGS.ARRAY);
-          const [size, deps] = await serializeSequential(a.length, a, path);
-          return [
-            1 + size,
-            deps,
-          ];
+          serializeShortLong(w, a.length, 'SMALLARRAY', 'LONGARRAY');
+          return serializeSequential(a, path);
         },
         object: async o => {
-          w.u8(TAGS.OBJECT);
-          const entries = Object.entries(o).sort((a,b) => a[0].localeCompare(b[0]));
-          const [size, deps] = await serializeMapped(entries.length, entries, path);
-          return [1 + size, deps];
+          const entries = Object.entries(o).sort((a,b) => strCmp(a[0], b[0]));
+          serializeShortLong(w, entries.length, 'SMALLOBJECT', 'LONGOBJECT');
+          return serializeMapped(entries, path);
         },
         map: async m => {
-          w.u8(TAGS.MAP);
-          const [size, deps] = await serializeMapped(m.size, m, path);
-          return [1 + size, deps];
+          serializeShortLong(w, m.size, 'SMALLMAP', 'LONGMAP');
+          return serializeMapped([...m.entries()].sort((a,b)=>strCmp(a[0],b[0])), path);
         },
         set: async s => {
-          w.u8(TAGS.SET);
-          const [size, deps] = await serializeSequential(s.size, s, path);
-          return [1 + size, deps];
+          serializeShortLong(w, s.size, 'SMALLSET', 'LONGSET');
+          return serializeSequential(s, path);
         },
         error: () => {throw new Error('invalid: ' + path.join('.'))},
       });
+
+      // now that we've serialized ourselves, we know our own size:
+      const ourSize = w.pos - posBefore;
       
-      if (ourSize > THRESHOLD) {
+      if (ourSize >= THRESHOLD) {
         // we're too big -> create store entry for ourselves
         const ourBuf = w.popLastBytes(ourSize); // "pop" ourselves from the "stack"
         const ourHash = blake3(ourBuf);
@@ -160,7 +163,7 @@ export function makeStore(dbFactory: IDBFactory) {
           tx.addEventListener('complete', () => reused.push(path.join('.')));
           for (const dep of ourDeps) {
             // undo pinning the deps
-            unpin(store, dep);
+            await unpin(store, dep);
           }
         }
         else {
@@ -178,59 +181,75 @@ export function makeStore(dbFactory: IDBFactory) {
             cache.set(value, ourHash);
         });
         w.u8(TAGS.IDREF);
-        return [1 + w.bytes(ourHash), [ourHash]];
+        w.bytes(ourHash);
+        return [ourHash];
       }
       // otherwise ...
-      return [ourSize, ourDeps];
+      return ourDeps;
     }
     // helpers ...
-    async function serializeSequential(len: number, entries: Iterable<any>, path: string[]) {
-      let ourSize = w.varint(len);
+    async function serializeSequential(entries: Iterable<any>, path: string[]) {
       const ourDeps = [];
       let i=0;
       for (const item of entries) {
-        const [size, deps] = await pin(item, [...path, i.toString()]);
-        ourSize += size;
+        const deps = await pin(item, [...path, i.toString()]);
         ourDeps.push(...deps);
         i++;
       }
-      return [ourSize, ourDeps] as const;
+      return ourDeps;
     }
-    async function serializeMapped(len: number, entries: Iterable<[string, any]>, path: string[]) {
-      let ourSize = w.varint(len);
+    async function serializeMapped(entries: Iterable<[string, any]>, path: string[]) {
       const ourDeps = [];
       for (const [k,v] of entries) {
-        ourSize += serializeString(k, w);
-        const [size, deps] = await pin(v, [...path,k]);
-        ourSize += size;
+        const kBuf = enc.encode(k);
+        w.varint(kBuf.byteLength)
+        w.bytes(kBuf);
+        const deps = await pin(v, [...path,k]);
         ourDeps.push(...deps);
       }
-      return [ourSize, ourDeps] as const;
+      return ourDeps;
     }
-    const [_, deps] = await pin(value, []);
 
-    const ourBuf = w.buf.slice(0, w.pos);
-    const rootItem = await wrap<RootItem>(roots.get(ourBuf));
-    if (rootItem) {
-      // root already existed ->
-      // we unnecessarily incremented refcounts on our deps
-      deps.forEach(d => unpin(store, d));
-    }
-    roots.put({
-        dp: deps,
-        exp: expiry,
-      } as RootItem,
-      ourBuf,
-    );
-    
-    return new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
-      tx.addEventListener('complete', () => {
-        console.log({allocated, reused});
-        resolve(ourBuf);
+    // start DB transaction...
+    const db = await dbPromise;
+    const tx = db.transaction(["store", "roots"], "readwrite");
+    const store = tx.objectStore("store");
+    const roots = tx.objectStore("roots");
+    const w = new ByteWriter(RESERVE);
+    const allocated = [] as string[];
+    const reused = [] as string[];
+
+    try {
+      const deps = await pin(value, []); // <-- writes w.buf
+      const ourBuf = w.buf.slice(0, w.pos);
+      const rootItem = await wrap<RootItem>(roots.get(ourBuf));
+      if (rootItem) {
+        // root already existed ->
+        // we unnecessarily incremented refcounts on our deps
+        for (const d of deps) {
+          // i think we have to do it sequentially here, or the many concurrent reads/writes will get completely tangled up
+          await unpin(store, d);
+        }
+      }
+      roots.put({
+          dp: deps,
+          exp: expiry,
+        } as RootItem,
+        ourBuf,
+      );
+      
+      return new Promise<Uint8Array<ArrayBuffer>>((resolve, reject) => {
+        tx.addEventListener('complete', () => {
+          console.log({allocated, reused});
+          resolve(ourBuf);
+        });
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject('aborted');
       });
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject('aborted');
-    });
+    } catch (e) {
+      tx.abort();
+      throw e;
+    }
   }
 
   async function unpin(store: IDBObjectStore, hash: ID) {
@@ -252,7 +271,6 @@ export function makeStore(dbFactory: IDBFactory) {
       } as StoreItem, hash));
     }
   }
-
   async function forget(rootBuf: Uint8Array<ArrayBuffer>) {
     // start DB transaction...
     const db = await dbPromise;
@@ -260,25 +278,30 @@ export function makeStore(dbFactory: IDBFactory) {
     const store = tx.objectStore("store");
     const roots = tx.objectStore("roots");
 
-    const rootItem = await wrap<RootItem>(roots.get(rootBuf));
-    if (!rootItem) {
-      console.warn("no such root:", rootBuf);
-      return;
-    }
-    
-    for (const dep of rootItem.dp) {
-      await unpin(store, dep);
-    }
+    try {
+      const rootItem = await wrap<RootItem>(roots.get(rootBuf));
+      if (!rootItem) {
+        console.warn("no such root:", rootBuf);
+        return;
+      }
+      
+      for (const dep of rootItem.dp) {
+        await unpin(store, dep);
+      }
 
-    roots.delete(rootBuf);
+      roots.delete(rootBuf);
 
-    return new Promise((resolve, reject) => {
-      tx.addEventListener('complete', resolve);
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject('aborted');
-    })
+      return new Promise((resolve, reject) => {
+        tx.addEventListener('complete', resolve);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject('aborted');
+      })
+    }
+    catch (e) {
+      tx.abort();
+      throw e;
+    }
   }
-
 
   async function get(rootBuf: Uint8Array<ArrayBuffer>) {
     // start DB transaction...
@@ -288,15 +311,76 @@ export function makeStore(dbFactory: IDBFactory) {
 
     const rootItem = await wrap<RootItem>(roots.get(rootBuf));
     if (!rootItem) {
-      console.warn("no such root:", rootBuf);
-      return;
+      throw new Error("no such root: " + rootBuf.toHex());
     }
 
     // parsing the bytes is synchronous and sequential.
     // store lookups (hash dereferencing) is asynchronous and can happen concurrently.
-    function deserialize(r: ByteReader): SyncOrAsyncResult<any> {
+    function deserialize(r: ByteReader, path: string[]): SyncOrAsyncResult<any> {
       const tag = r.u8();
-      switch (tag) {
+      const processedTag = (tag > 0x0f) ? (tag & 0xf0) : tag;
+      const smallNumber = tag & 0x0f;
+
+      const readArray = (len: number) => {
+        return syncOrAsync(promises => {
+          const arr = new Array(len);
+          for (let i=0; i<len; i++) {
+            const child = deserialize(r, [...path, i.toString()]);
+            if (child.kind === "sync") {
+              arr[i] = child.value;
+            }
+            else {
+              promises.push(child.promise.then(v => arr[i] = v));
+            }
+          }
+          return arr;
+        });
+      }
+      const readObject = (len: number) => {
+        return syncOrAsync(promises => {
+          const res = {} as {[key: string]: any};
+          for (let i=0; i<len; i++) {
+            const key = deserializeLongString(r);
+            const val = deserialize(r, [...path, key]);
+            if (val.kind === "sync") {
+              Object.defineProperty(res, key, {value: val.value});
+            }
+            else {
+              promises.push(val.promise.then(val => res[key] = val));
+            }
+          }
+          return res;
+        });
+      }
+      const readSet = (len: number) => {
+        return syncOrAsync(promises => {
+          const set = new Set();
+          for (let i=0; i<len; i++) {
+            const child = deserialize(r, [...path, i.toString()]);
+            if (child.kind === "sync")
+              set.add(child.value);
+            else
+              promises.push(child.promise.then(v => set.add(v)));
+          }
+          return set;
+        })
+      }
+      const readMap = (len: number) => {
+        return syncOrAsync(promises => {
+          const map = new Map<string, any>();
+          for (let i=0; i<len; i++) {
+            const key = deserializeLongString(r);
+            const child = deserialize(r, [...path, key]);
+            if (child.kind === "sync")
+              map.set(key, child.value)
+            else
+              promises.push(child.promise.then(val => map.set(key, val)));
+          }
+          return map;
+        })
+      }
+
+      switch (processedTag) {
         case TAGS.NULL:
           return {kind: "sync", value: null};
         case TAGS.UNDEFINED:
@@ -305,87 +389,52 @@ export function makeStore(dbFactory: IDBFactory) {
           return {kind: "sync", value: true};
         case TAGS.FALSE:
           return {kind: "sync", value: false};
-        case TAGS.VARINT:
+        case TAGS.SMALLINT:
+          return {kind: "sync", value: smallNumber};
+        case TAGS.SMALLNEGINT:
+          return {kind: "sync", value: -smallNumber};
+        case TAGS.LONGINT:
           return {kind: "sync", value: r.varint()};
+        case TAGS.LONGNEGINT:
+          return {kind: "sync", value: -r.varint()};
         case TAGS.DOUBLE:
           return {kind: "sync", value: r.f64()};
-        case TAGS.STRING: {
-          return {kind: "sync", value: deserializeString(r)};
-        }
-        case TAGS.ARRAY: {
-          return syncOrAsync(promises => {
-            const len = r.varint();
-            const arr = new Array(len);
-            for (let i=0; i<len; i++) {
-              const child = deserialize(r);
-              if (child.kind === "sync") {
-                arr[i] = child.value;
-              }
-              else {
-                promises.push(child.promise.then(v => arr[i] = v));
-              }
-            }
-            return arr;
-          });
-        }
-        case TAGS.OBJECT: {
-          return syncOrAsync(promises => {
-            const len = r.varint();
-            const res = {} as {[key: string]: any};
-            for (let i=0; i<len; i++) {
-              const key = deserializeString(r);
-              const val = deserialize(r);
-              if (val.kind === "sync") {
-                res[key] = val;
-              }
-              else {
-                promises.push(val.promise.then(val => res[key] = val));
-              }
-            }
-            return res;
-          });
-        }
-        case TAGS.SET: {
-          return syncOrAsync(promises => {
-            const len = r.varint();
-            const set = new Set();
-            for (let i=0; i<len; i++) {
-              const child = deserialize(r);
-              if (child.kind === "sync")
-                set.add(child.value);
-              else
-                promises.push(child.promise.then(v => set.add(v)));
-            }
-            return set;
-          })
-        }
-        case TAGS.MAP: {
-          return syncOrAsync(promises => {
-            const len = r.varint();
-            const map = new Map<string, any>();
-            for (let i=0; i<len; i++) {
-              const key = deserializeString(r);
-              const child = deserialize(r);
-              if (child.kind === "sync")
-                map.set(key, child.value)
-              else
-                promises.push(child.promise.then(val => map.set(key, val)));
-            }
-            return map;
-          })
-        }
+
+        case TAGS.SMALLSTRING:
+          return {kind: "sync", value: dec.decode(r.bytesNonCopy(smallNumber))};
+        case TAGS.LONGSTRING:
+          return {kind: "sync", value: dec.decode(r.bytesNonCopy(r.varint()))};
+
+        case TAGS.SMALLARRAY:
+          return readArray(smallNumber);
+        case TAGS.LONGARRAY:
+          return readArray(r.varint());
+
+        case TAGS.SMALLOBJECT:
+          return readObject(smallNumber);
+        case TAGS.LONGOBJECT:
+          return readObject(r.varint());
+
+        case TAGS.SMALLSET:
+          return readSet(smallNumber);
+        case TAGS.LONGSET:
+          return readSet(r.varint());
+
+        case TAGS.SMALLMAP:
+          return readMap(smallNumber);
+        case TAGS.LONGMAP:
+          return readMap(r.varint());
+
         case TAGS.IDREF: {
           const hash = r.bytes(HASH_LEN);
-          return {kind: "async", promise: loadStoreItem(hash)};
+          return {kind: "async", promise: loadStoreItem(hash, path)};
         }
         default:
-          throw new Error("unknown tag: " + tag);
+          throw new Error("unknown tag: 0x"+tag.toString(16)+"  path=" + path.join('.') + "  processedTag=0x"+processedTag.toString(16) + "  smallNumber="+smallNumber);
       }
     }
 
-    async function loadStoreItem(hash: ID): Promise<any> {
-      const tx = db.transaction(["store"], "readonly");
-      const store = tx.objectStore("store");
+    async function loadStoreItem(hash: ID, path: string[]): Promise<any> {
       const binString = String.fromCharCode(...hash);
       const cachedValue = cache2.get(binString);
       if (cachedValue !== undefined) {
@@ -394,11 +443,13 @@ export function makeStore(dbFactory: IDBFactory) {
       let promise = cache3.get(binString);
       if (promise === undefined) {
         promise = (async () => {
+          const tx = db.transaction(["store"], "readonly");
+          const store = tx.objectStore("store");
           const storeItem = await wrap<StoreItem>(store.get(hash));
           if (!storeItem) {
-            throw new Error("not found in store: " + hash.toHex());
+            throw new Error("not found in store: " + hash.toHex() + "  path="+path.join('.'));
           }
-          const value = await deserialize(new ByteReader(storeItem.bf));
+          const value = await toAsync(deserialize(new ByteReader(storeItem.bf), path));
           if (typeof value === "object" && value !== null)
             cache2.set(binString, value);
           return value;
@@ -408,24 +459,72 @@ export function makeStore(dbFactory: IDBFactory) {
       return promise;
     }
 
-    const result = deserialize(new ByteReader(rootBuf));
+    const result = deserialize(new ByteReader(rootBuf), []);
     if (result.kind === "sync")
       return result.value
     else
       return result.promise;
   }
 
-  return {put, forget, get};
+  async function exportClosureSnapshot(rootBuf: Uint8Array<ArrayBuffer>) {
+    // start DB transaction...
+    const db = await dbPromise;
+    const tx = db.transaction(["roots"], "readonly");
+    const roots = tx.objectStore("roots");
+
+    const rootItem = await wrap<RootItem>(roots.get(rootBuf));
+    if (!rootItem) {
+      throw new Error("no such root: " + rootBuf.toHex());
+    }
+
+    const storeSnapshot = new Map<string, StoreItem>();
+
+    async function inner(deps: ID[]): Promise<undefined> {
+      return Promise.all(deps.map(async hash => {
+        const tx = db.transaction(["store"], "readonly");
+        const store = tx.objectStore("store");
+        const hex = hash.toHex();
+        if (!storeSnapshot.has(hex)) {
+          const storeItem = await wrap<StoreItem>(store.get(hash));
+          if (!storeItem) throw new Error("not in store: " + hash.toHex());
+          storeSnapshot.set(hex, storeItem);
+          return inner(storeItem.dp);
+        }
+        return Promise.resolve();
+      })).then();
+    }
+    await inner(rootItem.dp);
+    return storeSnapshot;
+  }
+
+  return {put, forget, get, exportClosureSnapshot};
+}
+
+
+function serializeShortLong(w: ByteWriter, num: number, shortTag: keyof (typeof TAGS), longTag: keyof (typeof TAGS)) {
+  if (num <= 0x0f) {
+    w.u8(TAGS[shortTag] | num);
+  }
+  else {
+    w.u8(TAGS[longTag]);
+    w.varint(num);
+  }
 }
 
 function serializeString(s: string, w: ByteWriter) {
   const buf = enc.encode(s);
-  let size = w.varint(buf.byteLength);
-  size += w.bytes(buf);
-  return size;
+  if (buf.byteLength <= 0x0f) {
+    w.u8(TAGS.SMALLSTRING | buf.byteLength);
+    w.bytes(buf);
+  }
+  else {
+    w.u8(TAGS.LONGSTRING);
+    w.varint(buf.byteLength);
+    w.bytes(buf);
+  }
 }
 
-function deserializeString(r: ByteReader) {
+function deserializeLongString(r: ByteReader) {
   const len = r.varint();
   const buf = r.bytes(len);
   return dec.decode(buf);
@@ -468,6 +567,14 @@ function syncOrAsync<T>(fn: (promises: Promise<any>[]) => any): SyncOrAsyncResul
   }
 }
 
+function toAsync<T>(v: SyncOrAsyncResult<T>): Promise<T> {
+  if (v.kind === 'sync') return Promise.resolve(v.value);
+  else return v.promise;
+}
+
+function strCmp(a: string, b: string) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
 
 // see if it works ...
 

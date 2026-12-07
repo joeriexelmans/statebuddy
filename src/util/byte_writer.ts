@@ -20,8 +20,17 @@ export class ByteWriter {
     this.view = new DataView(next.buffer);
   }
 
-  u8(v: number)  { this.ensure(1); this.buf[this.pos++] = v; }
-  f64(v: number) { this.ensure(8); this.view.setFloat64(this.pos, v); this.pos += 8; }
+  u8(v: number)  {
+    this.ensure(1);
+    this.buf[this.pos++] = v;
+    return 1;
+  }
+  f64(v: number) {
+    this.ensure(8);
+    this.view.setFloat64(this.pos, v);
+    this.pos += 8;
+    return 8;
+  }
 
   varint(n: number) { // unsigned LEB128, for n < 2^53
     this.ensure(10);
@@ -99,6 +108,13 @@ export class ByteReader {
   bytes(n: number): Uint8Array<ArrayBuffer> {
     this.need(n);
     const out = this.buf.slice(this.pos, this.pos + n);
+    this.pos += n;
+    return out;
+  }
+
+  bytesNonCopy(n: number): Uint8Array<ArrayBufferLike> {
+    this.need(n);
+    const out = this.buf.subarray(this.pos, this.pos + n);
     this.pos += n;
     return out;
   }

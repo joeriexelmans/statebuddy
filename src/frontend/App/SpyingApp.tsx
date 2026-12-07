@@ -40,8 +40,9 @@ type SpyingAppState = {
 const appStart = Date.now();
 
 import {indexedDB as fakeIndexedDB} from "fake-indexeddb";
+import { statsCSV } from "@/util/serialize_stats";
 
-const store = makeStore(fakeIndexedDB);
+const store = makeStore(indexedDB);
 
 
 export function SpyingApp() {
@@ -235,14 +236,25 @@ export function SpyingApp() {
         if (prevState !== state) {
           const stored = await store.put(state, thirtyDays);
           console.log('stored:', stored);
+          const restored = await store.get(stored);
+          console.log('restored:', restored);
+          const snapshot = await store.exportClosureSnapshot(stored);
+          const stats = statsCSV(snapshot);
+          const csv = (
+            'numDeps;count\n'+stats.dpBuckets
+            +'\n\nbyteLen;count\n'+stats.lenBuckets
+            +'\n\nrefCount;count\n'+stats.rcBuckets
+          );
+          console.log(csv);
+
           if (prevBuf) {
-            const restored = await store.get(prevBuf);
+            console.log('forgetting...');
             store.forget(prevBuf);
-            console.log('forgot prev', restored);
+            console.log('forgotten!');
           }
           return [stored, state];
         }
-        return [prevBuf, prevState]; 
+        return [prevBuf, prevState];
       })
     }},
   ]);
@@ -330,11 +342,6 @@ export function SpyingApp() {
             />
             <Hug>snapshot {state.idx}/{state.h.len} </Hug>
             <Toolbar hug>
-              {/* <button disabled={!state.paused} onClick={togglePaused} title="jump to most recent snapshot and resume app">
-                <PlayArrowIcon fontSize="small"/>
-                <FiberManualRecordIcon fontSize="small"/>
-                resume
-              </button> */}
               <Row title="timestamp of current snapshot">{now.toISOString()}</Row>
               <Row title="window size (in CSS pixels) of current snapshot">{cur.w.width}x{cur.w.height}</Row>
               <ButtonGroup>
