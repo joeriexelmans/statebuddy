@@ -6,7 +6,6 @@ import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import FolderOpenIcon from '@mui/icons-material/FolderOpen';
 import SaveIcon from '@mui/icons-material/Save';
 import { Encoder } from "cbor-x";
-import { List } from "immutable";
 import { ChangeEvent, MouseEvent, SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
 import cursorSVG from "../assets/cursor.svg";
 import { Col, Hug, Row, Viewport } from "../layout/Core";
@@ -15,6 +14,9 @@ import { ButtonGroup, Toolbar } from "./Components/Toolbar";
 import { NowContext } from "./NowContext";
 import { PersistentApp } from "./PersistentApp";
 import { MouseIcon } from "./TopPanel/MouseIcon";
+
+import * as PL from "../../util/persistent_list";
+import { makeStore } from "@/util/serialize";
 
 const CBOR = new Encoder({
   structuredClone: true,
@@ -30,35 +32,40 @@ type AppSnapshot = {
 }
 
 type SpyingAppState = {
-  h: List<AppSnapshot>,
+  h: PL.List<AppSnapshot>,
   idx: number,
   paused: boolean,
 }
 
 const appStart = Date.now();
 
+import {indexedDB as fakeIndexedDB} from "fake-indexeddb";
+
+const store = makeStore(fakeIndexedDB);
+
+
 export function SpyingApp() {
   const [state, setState] = useState<SpyingAppState>({
-    h: List<AppSnapshot>([{
+    h: PL.from<AppSnapshot>({
         s: undefined,
         c: {x:-100, y:-100, buttons:0},
         w: {width:window.innerWidth, height:window.innerHeight},
         t: appStart,
-      }]),
+      }),
     idx: 0,
     paused: false,
   });
 
-  const appState = state.h.get(state.idx)?.s;
+  const appState = PL.get(state.h, state.idx)?.s;
 
   const togglePaused = useCallback(() => {
     setState(({h, idx, paused}) => {
       const toggled = {
         h,
         paused: !paused,
-        idx: paused ? h.size-1 : idx,
+        idx: paused ? h.len-1 : idx,
       };
-      if (!toggled.paused && (window.innerWidth !== h.last()?.w.width || window.innerHeight !== h.last()?.w.height)) {
+      if (!toggled.paused && (window.innerWidth !== PL.last(h)?.w.width || window.innerHeight !== PL.last(h)?.w.height)) {
         // special case: window was resized while we were paused
         return append(makeResizedState)(toggled);
       }
@@ -74,12 +81,13 @@ export function SpyingApp() {
         if (timeout === null) {
           return setTimeout(() => {
             togglePaused();
-          }, 500);
+          }, 200);
         }
         return timeout;
       })
     }
-  }, []);
+  }, [setEscTimeout]);
+  
   const onKeyUp = useCallback((e: globalThis.KeyboardEvent) => {
     if (e.key === "Escape") {
       e.stopPropagation();
@@ -90,7 +98,7 @@ export function SpyingApp() {
         return null;
       });
     }
-  }, []);
+  }, [setEscTimeout]);
   useEffect(() => {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
@@ -105,10 +113,10 @@ export function SpyingApp() {
       const {h, idx, paused} = state;
       if (paused) return state;
       
-      if (idx !== h.size-1) return state;
+      if (idx !== h.len-1) return state;
 
       const t = Date.now();
-      const oldState = h.last()!;
+      const oldState = PL.last(h)!;
       let newAppState;
       if (typeof value === 'function') {
         newAppState = value(oldState.s!);
@@ -120,10 +128,10 @@ export function SpyingApp() {
       const diff = diffJSON(oldState.s, newState.s);
       if (diff.kind === "nochange") return state;
       else {
-        const newH = h.push(newState);
+        const newH = PL.push(h, newState);
         return {
           h: newH,
-          idx: newH.size-1,
+          idx: newH.len-1,
           paused,
         };
       }
@@ -137,11 +145,11 @@ export function SpyingApp() {
   const append = useCallback((fn: (prev: AppSnapshot) => AppSnapshot) => {
     return (state: SpyingAppState) => {
       if (state.paused) return state;
-      const last = state.h.last()!;
-      const next = fn(last);
+      const l = PL.last(state.h)!;
+      const next = fn(l);
       return {
         ...state,
-        h: state.h.push(next),
+        h: PL.push(state.h, next),
         idx: state.idx+1,
       };
     };
@@ -174,15 +182,15 @@ export function SpyingApp() {
     pushSnapshot(makeResizedState);
   }, [pushSnapshot]);
 
-  const now = new Date(state.h.last()!.t);
+  const now = new Date(PL.last(state.h)!.t);
 
   const onExport = useCallback(async () => {
     console.time('export')
     // @ts-ignore: this works...
-    const cborBuf = CBOR.encode(state.h.toArray()) as ArrayBuffer;
+    const cborBuf = CBOR.encode(state.h) as ArrayBuffer;
     const cborZipBuf = await deflateBuffer(new Uint8Array(cborBuf));
     console.timeEnd('export');
-    downloadArrayBuffer(cborZipBuf, "application/cbor", (appState?.view.topPanel.modelName||"untitled") + ".sblog2");
+    downloadArrayBuffer(cborZipBuf, "application/cbor", (appState?.view.topPanel.modelName||"untitled") + ".sblog3");
   }, [state]);
 
   const onImport = useCallback(async (e: ChangeEvent<HTMLInputElement>) => {
@@ -195,11 +203,14 @@ export function SpyingApp() {
       const cborZipBuf = await file.arrayBuffer();
       const cborBuf = await inflateBuf(new Uint8Array(cborZipBuf));
       const h = CBOR.decode(new Uint8Array(cborBuf));
+      console.log(h);
+      
       // const flattened = h.flatMap(arr => arr); 
-      setState({h: List(h), idx: h.size-1, paused: true});
+      setState({h, idx: h.len-1, paused: true});
     } catch (e) {
       // @ts-ignore
       alert('import failed!! ' + e.message);
+      throw e;
     }
   }, [setState]);
 
@@ -210,7 +221,33 @@ export function SpyingApp() {
     }
   }, [state.paused]);
 
-  const cur = state.h.get(state.idx)!;
+  const [stored, setStored] = useState<Promise<[Uint8Array<ArrayBuffer>,SpyingAppState]>|null>(null);
+  useShortcuts([
+    {keys: ["9"], action: () => {
+      // @ts-ignore
+      setStored(async (prev) => {
+        const thirtyDays = new Date();
+        thirtyDays.setDate(thirtyDays.getDate() + 30);
+        let prevBuf, prevState;
+        if (prev) {
+          [prevBuf, prevState]= await prev;
+        }
+        if (prevState !== state) {
+          const stored = await store.put(state, thirtyDays);
+          console.log('stored:', stored);
+          if (prevBuf) {
+            const restored = await store.get(prevBuf);
+            store.forget(prevBuf);
+            console.log('forgot prev', restored);
+          }
+          return [stored, state];
+        }
+        return [prevBuf, prevState]; 
+      })
+    }},
+  ]);
+
+  const cur = PL.get(state.h, state.idx)!;
 
   // The time-function we pass to the app.
   const getNow = useMemo(() => {
@@ -280,7 +317,7 @@ export function SpyingApp() {
               disabled={!state.paused}
               type="range"
               min={0}
-              max={state.h.size - 1}
+              max={state.h.len - 1}
               value={state.idx}
               onChange={e => {
                 const target = Math.round(Number(e.target.value));
@@ -291,7 +328,7 @@ export function SpyingApp() {
                 
               }}
             />
-            <Hug>snapshot {state.idx}/{state.h.size} </Hug>
+            <Hug>snapshot {state.idx}/{state.h.len} </Hug>
             <Toolbar hug>
               {/* <button disabled={!state.paused} onClick={togglePaused} title="jump to most recent snapshot and resume app">
                 <PlayArrowIcon fontSize="small"/>
