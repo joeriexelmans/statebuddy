@@ -16,7 +16,12 @@ import { PersistentApp } from "./PersistentApp";
 import { MouseIcon } from "./TopPanel/MouseIcon";
 
 import * as PL from "../../util/persistent_list";
-import { makeStore } from "@/util/serialize";
+import { makeCachedStore } from "@/serializer/cache";
+import { blake3hash } from "@/serializer/hash/blake3";
+import { makeInMemoryStore } from "@/serializer/store/memory";
+import { PRIM_SHAPES } from "@/serializer/common";
+
+const store = makeInMemoryStore(blake3hash)
 
 const CBOR = new Encoder({
   structuredClone: true,
@@ -38,12 +43,6 @@ type SpyingAppState = {
 }
 
 const appStart = Date.now();
-
-import {indexedDB as fakeIndexedDB} from "fake-indexeddb";
-import { statsCSV } from "@/util/serialize_stats";
-
-const store = makeStore(indexedDB);
-
 
 export function SpyingApp() {
   const [state, setState] = useState<SpyingAppState>({
@@ -227,34 +226,59 @@ export function SpyingApp() {
     {keys: ["9"], action: () => {
       // @ts-ignore
       setStored(async (prev) => {
-        const thirtyDays = new Date();
-        thirtyDays.setDate(thirtyDays.getDate() + 30);
-        let prevBuf, prevState;
-        if (prev) {
-          [prevBuf, prevState]= await prev;
-        }
-        if (prevState !== state) {
-          const stored = await store.put(state, thirtyDays);
-          console.log('stored:', stored);
-          const restored = await store.get(stored);
-          console.log('restored:', restored);
-          const snapshot = await store.exportClosureSnapshot(stored);
-          const stats = statsCSV(snapshot);
-          const csv = (
-            'numDeps;count\n'+stats.dpBuckets
-            +'\n\nbyteLen;count\n'+stats.lenBuckets
-            +'\n\nrefCount;count\n'+stats.rcBuckets
-          );
-          console.log(csv);
+        const hash = store.pin(state);
+        const restored = store.get(hash);
+        console.log({restored});
+        store.unpin(hash);
 
-          if (prevBuf) {
-            console.log('forgetting...');
-            store.forget(prevBuf);
-            console.log('forgotten!');
-          }
-          return [stored, state];
-        }
-        return [prevBuf, prevState];
+        
+
+        // // console.log(getShape(state));
+        // const {buf, m} = writeRoot(state)(PRIM_SHAPES.ANY);
+        // console.log(
+        //   {buf, m}
+        // );
+        // const restored = await readRoot(buf, PRIM_SHAPES.ANY, async (hash) => {
+        //   const hex = hash.toHex();
+        //   const found = m.get(hex);
+        //   if (found) return found.buf;
+        //   throw new Error("hash not found!! " + hex);
+        // });
+        // console.log(
+        //   restored
+        // );
+        // const header = getHeader(state, []);
+        // console.log(header)
+        // console.log(parseHeader(new ByteReader(header)));
+        return state;
+        // const thirtyDays = new Date();
+        // thirtyDays.setDate(thirtyDays.getDate() + 30);
+        // let prevBuf, prevState;
+        // if (prev) {
+        //   [prevBuf, prevState]= await prev;
+        // }
+        // if (prevState !== state) {
+        //   const stored = await store.put(state, thirtyDays);
+        //   console.log('stored:', stored);
+        //   const restored = await store.get(stored);
+        //   console.log('restored:', restored);
+        //   const snapshot = await store.exportClosureSnapshot(stored);
+        //   const stats = statsCSV(snapshot);
+        //   const csv = (
+        //     'numDeps;count\n'+stats.dpBuckets
+        //     +'\n\nbyteLen;count\n'+stats.lenBuckets
+        //     +'\n\nrefCount;count\n'+stats.rcBuckets
+        //   );
+        //   console.log(csv);
+
+        //   if (prevBuf) {
+        //     console.log('forgetting...');
+        //     store.forget(prevBuf);
+        //     console.log('forgotten!');
+        //   }
+        //   return [stored, state];
+        // }
+        // return [prevBuf, prevState];
       })
     }},
   ]);

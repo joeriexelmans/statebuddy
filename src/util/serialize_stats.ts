@@ -1,4 +1,4 @@
-import { StoreItem } from "./serialize";
+import { StoreItem } from "../serializer/serialize";
 
 function stats(snapshot: Map<string, StoreItem>) {
   const rcFreq = new Map<number, number>();

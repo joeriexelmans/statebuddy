@@ -1,6 +1,6 @@
 
 // compare arrays by value
-export function arraysEqual<T>(a: T[], b: T[], cmp: (a: T, b: T) => boolean = (a, b) => a === b): boolean {
+export function arraysEqual<T>(a: ArrayLike<T>, b: ArrayLike<T>, cmp: (a: T, b: T) => boolean = (a, b) => a === b): boolean {
   if (a === b)
     return true;
 

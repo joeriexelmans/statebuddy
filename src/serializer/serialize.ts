@@ -1,43 +1,14 @@
 import { blake3 } from '@noble/hashes/blake3.js';
-import { transformJSON } from "./json";
-import { ByteReader, ByteWriter } from "./byte_writer";
+import { transformJSON } from "../util/json";
+import { ByteReader, ByteWriter, varint } from "./byte_writer_reader";
+import { arraysEqual } from '../util/is_equal';
+import { writeContents, writeHeader } from './write';
+import { TAGS } from './common';
 
-const enc = new TextEncoder();
-const dec = new TextDecoder();
+// performance parameters
+const RESERVE = 4096;
 
-const TAGS = {
-  UNDEFINED:   0x00,
-  NULL:        0x01,
-  FALSE:       0x02,
-  TRUE:        0x03,
-
-  LONGINT:    0x04,
-  LONGNEGINT: 0x05,
-  LONGARRAY:  0x06,
-  LONGOBJECT: 0x07,
-  LONGSET:    0x08,
-  LONGMAP:    0x09,
-  LONGSTRING: 0x0a,
-  DOUBLE:     0x0b,
-  IDREF:      0x0c,
-
-  // room for a bunch more types //
-
-  // data types that encode a small (0..15 integer) into the last 4 bits of the tag
-  SMALLNEGINT: 0x10,
-  SMALLINT:    0x20,
-  SMALLARRAY:  0x30,
-  SMALLOBJECT: 0x40,
-  SMALLSET:    0x50,
-  SMALLMAP:    0x60,
-  SMALLSTRING: 0x70,
-
-  // room for a bunch more types //
-}
-
-const RESERVE = 2048;
-const THRESHOLD = 1024;
-const HASH_LEN = 32;
+const HASH_LEN = 32; // blake3
 
 type ID = Uint8Array<ArrayBuffer>;
 
@@ -70,85 +41,44 @@ export function makeStore(dbFactory: IDBFactory) {
     req.onerror = () => reject(req.error);
   });
 
-  const cache = new WeakMap<any, ID>(); // for storing
-  const cache2 = new WeakValueCache<any>(); // for loading
-  const cache3 = new Map<string, Promise<any>>; // also for loading
+  const cache = new WeakMap<object, ID>(); // for storing
+  const cache2 = new WeakValueCache<object>(); // for loading
+  const cache3 = new Map<string, Promise<unknown>>; // also for loading
 
-  async function put(value: any, expiry: Date) {
-
-    // recursive serialization function
-    async function pin(value: any, path: string[]): Promise<ID[]> {
-      const cachedHash = cache.get(value);
-      if (cachedHash) {
-        // hash in cache -> store lookup
-        const storeItem = await wrap<StoreItem>(store.get(cachedHash));
-        if (storeItem) {
-          // inc refcount
-          await wrap(store.put({...storeItem, rc: storeItem.rc + 1}, cachedHash));
-          tx.addEventListener('complete', () => reused.push(path.join('.')));
-          // return existing hash
-          w.u8(TAGS.IDREF);
-          w.bytes(cachedHash);
-          return [cachedHash]; // you'll depend on me
-        }
-        console.warn("cached but not in store: ", value);
-      }
-      // hash not in cache -> recursively serialize
+  async function put(value: unknown, expiry: Date) {
+    async function write(value: unknown, path: string[]): Promise<[number, ID[]]> {
       const posBefore = w.pos;
-      const ourDeps = await transformJSON<Promise<ID[]>>(value, {
-        null: async () => {
-          w.u8(TAGS.NULL);
-          return [];
-        },
-        undefined: async () => {
-          w.u8(TAGS.UNDEFINED);
-          return [];
-        },
-        boolean: async b =>  {
-          w.u8(b ? TAGS.TRUE : TAGS.FALSE);
-          return [];
-        },
-        number: async n => {
-          if (Number.isSafeInteger(n)) {
-            // Note: in JavaScript, 0 and -0 are different numbers.
-            // We preserve this distinction in our serialization.
-            if (n < 0 || Object.is(n, -0))
-              serializeShortLong(w, -n, 'SMALLNEGINT', 'LONGNEGINT');
-            else
-              serializeShortLong(w, n, 'SMALLINT', 'LONGINT');
-          }
-          else {
-            w.u8(TAGS.DOUBLE);
-            w.f64(n);
-          }
-          return [];
-        },
-        string: async s => {
-          serializeString(s, w);
-          return [];
-        },
-        array: async a => {
-          serializeShortLong(w, a.length, 'SMALLARRAY', 'LONGARRAY');
-          return serializeSequential(a, path);
-        },
-        object: async o => {
-          const entries = Object.entries(o).sort((a,b) => strCmp(a[0], b[0]));
-          serializeShortLong(w, entries.length, 'SMALLOBJECT', 'LONGOBJECT');
-          return serializeMapped(entries, path);
-        },
-        map: async m => {
-          serializeShortLong(w, m.size, 'SMALLMAP', 'LONGMAP');
-          return serializeMapped([...m.entries()].sort((a,b)=>strCmp(a[0],b[0])), path);
-        },
-        set: async s => {
-          serializeShortLong(w, s.size, 'SMALLSET', 'LONGSET');
-          return serializeSequential(s, path);
-        },
-        error: () => {throw new Error('invalid: ' + path.join('.'))},
-      });
+
+      // const header = writeHeader(value, w, path);
+      // writeContents(header, value, w, path);
+      const ourDeps = [] as ID[];
 
       // now that we've serialized ourselves, we know our own size:
       const ourSize = w.pos - posBefore;
+      return [ourSize, ourDeps];
+    }
+
+    // recursive serialization function
+    async function pin(value: unknown, path: string[]): Promise<ID[]> {
+      if (typeof value === 'object' && value !== null) {
+        const cachedHash = cache.get(value);
+        if (cachedHash) {
+          // hash in cache -> store lookup
+          const storeItem = await wrap<StoreItem>(store.get(cachedHash));
+          if (storeItem) {
+            // inc refcount
+            await wrap(store.put({...storeItem, rc: storeItem.rc + 1}, cachedHash));
+            tx.addEventListener('complete', () => reused.push(path.join('.')));
+            // return existing hash
+            w.u8(TAGS.IDREF);
+            w.bytes(cachedHash);
+            return [cachedHash]; // you'll depend on me
+          }
+          console.warn("cached but not in store: ", value);
+        }
+      }
+      // hash not in cache -> recursively serialize
+      const [ourSize, ourDeps] = await write(value, path);
       
       if (ourSize >= THRESHOLD) {
         // we're too big -> create store entry for ourselves
@@ -185,28 +115,6 @@ export function makeStore(dbFactory: IDBFactory) {
         return [ourHash];
       }
       // otherwise ...
-      return ourDeps;
-    }
-    // helpers ...
-    async function serializeSequential(entries: Iterable<any>, path: string[]) {
-      const ourDeps = [];
-      let i=0;
-      for (const item of entries) {
-        const deps = await pin(item, [...path, i.toString()]);
-        ourDeps.push(...deps);
-        i++;
-      }
-      return ourDeps;
-    }
-    async function serializeMapped(entries: Iterable<[string, any]>, path: string[]) {
-      const ourDeps = [];
-      for (const [k,v] of entries) {
-        const kBuf = enc.encode(k);
-        w.varint(kBuf.byteLength)
-        w.bytes(kBuf);
-        const deps = await pin(v, [...path,k]);
-        ourDeps.push(...deps);
-      }
       return ourDeps;
     }
 
@@ -303,7 +211,7 @@ export function makeStore(dbFactory: IDBFactory) {
     }
   }
 
-  async function get(rootBuf: Uint8Array<ArrayBuffer>) {
+  async function get(rootBuf: Uint8Array<ArrayBuffer>): Promise<unknown> {
     // start DB transaction...
     const db = await dbPromise;
     const tx = db.transaction(["roots"], "readonly");
@@ -343,7 +251,9 @@ export function makeStore(dbFactory: IDBFactory) {
             const key = deserializeLongString(r);
             const val = deserialize(r, [...path, key]);
             if (val.kind === "sync") {
-              Object.defineProperty(res, key, {value: val.value});
+              if (key === "__proto__")
+                throw new Error("refusing to set __proto__ property!");
+              res[key] = val.value;
             }
             else {
               promises.push(val.promise.then(val => res[key] = val));
@@ -380,84 +290,85 @@ export function makeStore(dbFactory: IDBFactory) {
         })
       }
 
-      switch (processedTag) {
-        case TAGS.NULL:
-          return {kind: "sync", value: null};
-        case TAGS.UNDEFINED:
-          return {kind: "sync", value: undefined};
-        case TAGS.TRUE:
-          return {kind: "sync", value: true};
-        case TAGS.FALSE:
-          return {kind: "sync", value: false};
-        case TAGS.SMALLINT:
-          return {kind: "sync", value: smallNumber};
-        case TAGS.SMALLNEGINT:
-          return {kind: "sync", value: -smallNumber};
-        case TAGS.LONGINT:
-          return {kind: "sync", value: r.varint()};
-        case TAGS.LONGNEGINT:
-          return {kind: "sync", value: -r.varint()};
-        case TAGS.DOUBLE:
-          return {kind: "sync", value: r.f64()};
+      // switch (processedTag) {
+      //   case TAGS.NULL:
+      //     return {kind: "sync", value: null};
+      //   case TAGS.UNDEFINED:
+      //     return {kind: "sync", value: undefined};
+      //   case TAGS.TRUE:
+      //     return {kind: "sync", value: true};
+      //   case TAGS.FALSE:
+      //     return {kind: "sync", value: false};
+      //   case TAGS.SMALL_INT:
+      //     return {kind: "sync", value: smallNumber};
+      //   case TAGS.SMALL_NEGINT:
+      //     return {kind: "sync", value: -smallNumber};
+      //   case TAGS.BIG_INT:
+      //     return {kind: "sync", value: r.varint()};
+      //   case TAGS.BIG_NEGINT:
+      //     return {kind: "sync", value: -r.varint()};
+      //   case TAGS.DOUBLE:
+      //     return {kind: "sync", value: r.f64()};
 
-        case TAGS.SMALLSTRING:
-          return {kind: "sync", value: dec.decode(r.bytesNonCopy(smallNumber))};
-        case TAGS.LONGSTRING:
-          return {kind: "sync", value: dec.decode(r.bytesNonCopy(r.varint()))};
+      //   case TAGS.SHORT_STRING:
+      //     return {kind: "sync", value: dec.decode(r.bytesNonCopy(smallNumber))};
+      //   case TAGS.LONG_STRING:
+      //     return {kind: "sync", value: dec.decode(r.bytesNonCopy(r.varint()))};
 
-        case TAGS.SMALLARRAY:
-          return readArray(smallNumber);
-        case TAGS.LONGARRAY:
-          return readArray(r.varint());
+      //   case TAGS.SHORT_ARRAY:
+      //     return readArray(smallNumber);
+      //   case TAGS.LONG_ARRAY:
+      //     return readArray(r.varint());
 
-        case TAGS.SMALLOBJECT:
-          return readObject(smallNumber);
-        case TAGS.LONGOBJECT:
-          return readObject(r.varint());
+      //   case TAGS.NARROW_OBJECT:
+      //     return readObject(smallNumber);
+      //   case TAGS.WIDE_OBJECT:
+      //     return readObject(r.varint());
 
-        case TAGS.SMALLSET:
-          return readSet(smallNumber);
-        case TAGS.LONGSET:
-          return readSet(r.varint());
+      //   case TAGS.SMALL_SET:
+      //     return readSet(smallNumber);
+      //   case TAGS.BIG_SET:
+      //     return readSet(r.varint());
 
-        case TAGS.SMALLMAP:
-          return readMap(smallNumber);
-        case TAGS.LONGMAP:
-          return readMap(r.varint());
+      //   case TAGS.SMALL_MAP:
+      //     return readMap(smallNumber);
+      //   case TAGS.BIG_MAP:
+      //     return readMap(r.varint());
 
-        case TAGS.IDREF: {
-          const hash = r.bytes(HASH_LEN);
-          return {kind: "async", promise: loadStoreItem(hash, path)};
-        }
-        default:
-          throw new Error("unknown tag: 0x"+tag.toString(16)+"  path=" + path.join('.') + "  processedTag=0x"+processedTag.toString(16) + "  smallNumber="+smallNumber);
-      }
+      //   case TAGS.IDREF: {
+      //     const hash = r.bytes(HASH_LEN);
+      //     return {kind: "async", promise: loadStoreItem(hash, path)};
+      //   }
+      //   default:
+      //     throw new Error("unknown tag: 0x"+tag.toString(16)+"  path=" + path.join('.') + "  processedTag=0x"+processedTag.toString(16) + "  smallNumber="+smallNumber);
+      // }
+      return {kind: "sync", value: null};
     }
 
-    async function loadStoreItem(hash: ID, path: string[]): Promise<any> {
-      const binString = String.fromCharCode(...hash);
-      const cachedValue = cache2.get(binString);
-      if (cachedValue !== undefined) {
-        return cachedValue;
-      }
-      let promise = cache3.get(binString);
-      if (promise === undefined) {
-        promise = (async () => {
-          const tx = db.transaction(["store"], "readonly");
-          const store = tx.objectStore("store");
-          const storeItem = await wrap<StoreItem>(store.get(hash));
-          if (!storeItem) {
-            throw new Error("not found in store: " + hash.toHex() + "  path="+path.join('.'));
-          }
-          const value = await toAsync(deserialize(new ByteReader(storeItem.bf), path));
-          if (typeof value === "object" && value !== null)
-            cache2.set(binString, value);
-          return value;
-        })().finally(() => cache3.delete(binString));
-        cache3.set(binString, promise);
-      }
-      return promise;
-    }
+    // async function loadStoreItem(hash: ID, path: string[]): Promise<unknown> {
+    //   const binString = String.fromCharCode(...hash);
+    //   const cachedValue = cache2.get(binString);
+    //   if (cachedValue !== undefined) {
+    //     return cachedValue;
+    //   }
+    //   let promise = cache3.get(binString);
+    //   if (promise === undefined) {
+    //     promise = (async () => {
+    //       const tx = db.transaction(["store"], "readonly");
+    //       const store = tx.objectStore("store");
+    //       const storeItem = await wrap<StoreItem>(store.get(hash));
+    //       if (!storeItem) {
+    //         throw new Error("not found in store: " + hash.toHex() + "  path="+path.join('.'));
+    //       }
+    //       const value = await toAsync(deserialize(new ByteReader(storeItem.bf), path));
+    //       if (typeof value === "object" && value !== null)
+    //         cache2.set(binString, value);
+    //       return value;
+    //     })().finally(() => cache3.delete(binString));
+    //     cache3.set(binString, promise);
+    //   }
+    //   return promise;
+    // }
 
     const result = deserialize(new ByteReader(rootBuf), []);
     if (result.kind === "sync")
@@ -498,36 +409,6 @@ export function makeStore(dbFactory: IDBFactory) {
   }
 
   return {put, forget, get, exportClosureSnapshot};
-}
-
-
-function serializeShortLong(w: ByteWriter, num: number, shortTag: keyof (typeof TAGS), longTag: keyof (typeof TAGS)) {
-  if (num <= 0x0f) {
-    w.u8(TAGS[shortTag] | num);
-  }
-  else {
-    w.u8(TAGS[longTag]);
-    w.varint(num);
-  }
-}
-
-function serializeString(s: string, w: ByteWriter) {
-  const buf = enc.encode(s);
-  if (buf.byteLength <= 0x0f) {
-    w.u8(TAGS.SMALLSTRING | buf.byteLength);
-    w.bytes(buf);
-  }
-  else {
-    w.u8(TAGS.LONGSTRING);
-    w.varint(buf.byteLength);
-    w.bytes(buf);
-  }
-}
-
-function deserializeLongString(r: ByteReader) {
-  const len = r.varint();
-  const buf = r.bytes(len);
-  return dec.decode(buf);
 }
 
 // Like WeakMap, but instead of the keys, it's the values that are allowed to be garbage-collected.
@@ -572,9 +453,6 @@ function toAsync<T>(v: SyncOrAsyncResult<T>): Promise<T> {
   else return v.promise;
 }
 
-function strCmp(a: string, b: string) {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
 
 // see if it works ...
 
