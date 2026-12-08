@@ -6,7 +6,7 @@ const {UNDEFINED, NULL, NUMBER, STRING, ANY, BOOLEAN} = PRIM_SHAPES;
 
 export type InferShapeFn = (value: unknown) => ShapeInfo;
 
-export function makeShapeInferencer(fn: (inferShape: InferShapeFn) => InferShapeFn, inlineThreshold = 1024): InferShapeFn {
+export function makeShapeInferencer(fn: (inferShape: InferShapeFn) => InferShapeFn, inlineThreshold = 512): InferShapeFn {
   const inferShape = fn(function inferShape(value: unknown) {
     const shapeInfo = transformJSON<ShapeInfo>(value, {
       undefined: () => ({shape: UNDEFINED, payload: 0}),

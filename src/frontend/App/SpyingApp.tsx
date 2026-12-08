@@ -221,68 +221,23 @@ export function SpyingApp() {
     }
   }, [state.paused]);
 
-  const [stored, setStored] = useState<Promise<[Uint8Array<ArrayBuffer>,SpyingAppState]>|null>(null);
+  const [stored, setStored] = useState<Promise<Uint8Array<ArrayBuffer>>|null>(null);
   useShortcuts([
     {keys: ["9"], action: () => {
       // @ts-ignore
       setStored(async (prev) => {
         const hash = store.pin(state);
         console.log('stored', hash.toHex());
-        
-        const restored = await store.get(hash);
-        console.log('restored', {restored});
-        console.log('deleteing ...');
-        
-        store.unpin(hash);
 
+        if (prev) {
+          console.log('deleting prev ...');
+          store.unpin(await prev);
+        }
         
+        // const restored = await store.get(hash);
+        // console.log('restored', {restored});
 
-        // // console.log(getShape(state));
-        // const {buf, m} = writeRoot(state)(PRIM_SHAPES.ANY);
-        // console.log(
-        //   {buf, m}
-        // );
-        // const restored = await readRoot(buf, PRIM_SHAPES.ANY, async (hash) => {
-        //   const hex = hash.toHex();
-        //   const found = m.get(hex);
-        //   if (found) return found.buf;
-        //   throw new Error("hash not found!! " + hex);
-        // });
-        // console.log(
-        //   restored
-        // );
-        // const header = getHeader(state, []);
-        // console.log(header)
-        // console.log(parseHeader(new ByteReader(header)));
-        return state;
-        // const thirtyDays = new Date();
-        // thirtyDays.setDate(thirtyDays.getDate() + 30);
-        // let prevBuf, prevState;
-        // if (prev) {
-        //   [prevBuf, prevState]= await prev;
-        // }
-        // if (prevState !== state) {
-        //   const stored = await store.put(state, thirtyDays);
-        //   console.log('stored:', stored);
-        //   const restored = await store.get(stored);
-        //   console.log('restored:', restored);
-        //   const snapshot = await store.exportClosureSnapshot(stored);
-        //   const stats = statsCSV(snapshot);
-        //   const csv = (
-        //     'numDeps;count\n'+stats.dpBuckets
-        //     +'\n\nbyteLen;count\n'+stats.lenBuckets
-        //     +'\n\nrefCount;count\n'+stats.rcBuckets
-        //   );
-        //   console.log(csv);
-
-        //   if (prevBuf) {
-        //     console.log('forgetting...');
-        //     store.forget(prevBuf);
-        //     console.log('forgotten!');
-        //   }
-        //   return [stored, state];
-        // }
-        // return [prevBuf, prevState];
+        return hash;
       })
     }},
   ]);

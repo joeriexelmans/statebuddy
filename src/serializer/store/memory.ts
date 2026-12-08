@@ -24,8 +24,7 @@ export function makeInMemoryStore(hashFn: HashFn) {
     for (const [hex, item] of items) {
       collectGarbage(hex, item);
     }
-    console.log('done put', new Map(store));
-    
+    console.log('store size', store.size);
     return Promise.resolve();
   }
   function collectGarbage(hex: string, item: {deps: Set<string>, rc: number}) {

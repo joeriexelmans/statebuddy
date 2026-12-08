@@ -40,16 +40,20 @@ export function makeWriterContext(inferShape: InferShapeFn, fn: MakeWriterFn) {
         case 'ref': {
           const [hash, len] = writeRoot(value, shape.shapeInfo.shape);
           w.bytes(hash);
-          console.debug(
-            'estimated:', shape.shapeInfo.payload,
-            'actual:', len,
-            shape.shapeInfo.shape,
-          )
+          // console.debug(
+          //   'estimated:', shape.shapeInfo.payload,
+          //   'actual:', len,
+          //   shape.shapeInfo.shape,
+          // )
           return new Set([hash.toHex()]);
         }
         case 'seqlike': {
-          // @ts-ignore
-          w.varint(shape.tag === 'ARRAY' ? value.length : value.size);
+          if (shape.tag === 'ARRAY') {
+            w.varint((value as unknown[]).length);
+          }
+          else if (shape.tag === 'SET') {
+            w.varint((value as Set<unknown>).size);
+          }
           const deps = new Set<string>();
           for (const elem of value as Iterable<unknown>) {
             for (const dep of write(elem, shape.elem)) {
@@ -62,7 +66,13 @@ export function makeWriterContext(inferShape: InferShapeFn, fn: MakeWriterFn) {
           const deps = new Set<string>();
           for (let i=0; i<shape.keys.length; i++) {
             const key = shape.keys[i];
-            const childDeps = write((value as {[key: string]: unknown})[key], shape.values[i]);
+            let childDeps;
+            if (shape.tag === 'OBJECT') {
+              childDeps = write((value as {[key: string]: unknown})[key], shape.values[i]);
+            }
+            else {
+              childDeps = write((value as Map<string, unknown>).get(key), shape.values[i]);
+            }
             for (const dep of childDeps) {
               deps.add(dep);
             }
