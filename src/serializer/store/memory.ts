@@ -1,12 +1,14 @@
 import { Batch } from "../batch";
-import { makeCachedStore } from "../cache";
+import { FetchFn, makeCachedStore } from "../cache";
 import { HashFn } from "../writer";
 
 export function makeInMemoryStore(hashFn: HashFn) {
-  const store = new Map<string, {buf: Uint8Array, rc: number, deps: Uint8Array[]}>();
-  const fetch = async (key: Uint8Array) => {
+  const store = new Map<string, {buf: Uint8Array, rc: number, deps: Set<string>}>();
+  const fetch: FetchFn = async (key: Uint8Array) => {
     const hex = key.toHex();
-    return store.get(hex)?.buf;
+    const found = store.get(hex);
+    if (!found) throw new Error("fetch: no such hash!!");
+    return found;
   }
   const put = (batch: Batch) => {
     const items = [];
@@ -22,16 +24,19 @@ export function makeInMemoryStore(hashFn: HashFn) {
     for (const [hex, item] of items) {
       collectGarbage(hex, item);
     }
-    console.log('done put', batch, store);
+    console.log('done put', new Map(store));
     
     return Promise.resolve();
   }
-  function collectGarbage(hex: string, item: {deps: Uint8Array[], rc: number}) {
+  function collectGarbage(hex: string, item: {deps: Set<string>, rc: number}) {
     if (item.rc === 0) {
       store.delete(hex);
-      for (const d of item.deps) {
-        const childHex = d.toHex();
-        collectGarbage(childHex, store.get(childHex)!);
+      for (const dep of item.deps) {
+        const child = store.get(dep);
+        if (child) {
+          child.rc -= 1;
+          collectGarbage(dep, child);
+        }
       }
     }
   }

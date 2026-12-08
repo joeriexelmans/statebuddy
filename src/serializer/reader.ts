@@ -1,13 +1,12 @@
 import { ByteReader } from "./byte_writer_reader";
 import { MAP_TAGS, NUMBER_TAGS, PRIM_SHAPES, PRIM_TAGS, REF_TAG, SEQ_TAGS, Shape } from "./common";
 
-export type FetchFn = (hash: Uint8Array) => Promise<Uint8Array|undefined>;
 type ReadRootFn = (hash: Uint8Array, shape: Shape) => unknown | Promise<unknown>
 type MakeReaderFn = (r: ByteReader) => (s: Shape) => unknown | Promise<unknown>;
 
-export function makeReaderContext(hashLen: number, fetch: FetchFn, fn: (makeReader: MakeReaderFn) => ReadRootFn) {
+export function makeReaderContext(hashLen: number, fn: (makeReader: MakeReaderFn) => ReadRootFn) {
   const readRoot = fn(function makeReader(r: ByteReader) {
-    function read(shape: Shape): unknown | Promise<unknown> {
+    async function read(shape: Shape): Promise<unknown> {
       switch (shape.t) {
         case 'prim':
           switch (shape.tag) {
@@ -29,7 +28,7 @@ export function makeReaderContext(hashLen: number, fetch: FetchFn, fn: (makeRead
           }
         case 'ref': {
           const hash = r.bytesNonCopy(hashLen);
-          return readRoot(hash, shape.shapeInfo.shape);
+          return await readRoot(hash, shape.shapeInfo.shape);
         }
         case 'seqlike': {
           const len = r.varint();

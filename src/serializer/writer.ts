@@ -2,7 +2,7 @@ import { ByteWriter } from "./byte_writer_reader"
 import { MAP_TAGS, NUMBER_TAGS, PRIM_TAGS, REF_TAG, SEQ_TAGS, Shape } from "./common"
 import { InferShapeFn } from "./infer_shape";
 
-type Deps = Uint8Array[];
+type Deps = Set<string>;
 type WriteFn = (value: unknown, shape: Shape) => readonly [Uint8Array, number];
 type MakeWriterFn = (fn: (w: ByteWriter) => (value: unknown, shape: Shape) => Deps) => WriteFn;
 
@@ -18,18 +18,18 @@ export function makeWriterContext(inferShape: InferShapeFn, fn: MakeWriterFn) {
         case 'prim':
           switch (shape.tag) {
             case 'UNDEFINED':
-              return [];
+              return new Set();
             case 'NULL':
-              return [];
+              return new Set();
             case 'BOOLEAN':
               w.u8(Number(value as boolean));
-              return [];
+              return new Set();
             case 'NUMBER':
               writeNumber(value as number);
-              return [];
+              return new Set();
             case 'STRING': {
               writeString(value as string);
-              return [];
+              return new Set();
             }
             case 'ANY': {
               const actualShape = inferShape(value);
@@ -45,22 +45,27 @@ export function makeWriterContext(inferShape: InferShapeFn, fn: MakeWriterFn) {
             'actual:', len,
             shape.shapeInfo.shape,
           )
-          return [hash];
+          return new Set([hash.toHex()]);
         }
         case 'seqlike': {
           // @ts-ignore
           w.varint(shape.tag === 'ARRAY' ? value.length : value.size);
-          const deps = [];
+          const deps = new Set<string>();
           for (const elem of value as Iterable<unknown>) {
-            deps.push(...write(elem, shape.elem));
+            for (const dep of write(elem, shape.elem)) {
+              deps.add(dep);
+            }
           }
           return deps;
         }
         case 'maplike': {
-          const deps = [];
+          const deps = new Set<string>();
           for (let i=0; i<shape.keys.length; i++) {
             const key = shape.keys[i];
-            deps.push(...write((value as {[key: string]: unknown})[key], shape.values[i]));
+            const childDeps = write((value as {[key: string]: unknown})[key], shape.values[i]);
+            for (const dep of childDeps) {
+              deps.add(dep);
+            }
           }
           return deps;
         }

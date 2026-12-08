@@ -1,11 +1,14 @@
 import { ByteReader, ByteWriter } from "./byte_writer_reader";
 import { PRIM_SHAPES, Shape } from "./common";
 import { makeShapeInferencer } from "./infer_shape";
-import { FetchFn, makeReaderContext } from "./reader";
+import { makeReaderContext } from "./reader";
 import { HashFn, makeWriterContext } from "./writer";
 import { Batch, makeBatch } from "./batch";
 
-export function makeCachedStore(hashFn: HashFn, fetch: FetchFn, put: (batch: Batch) => Promise<void>) {
+export type FetchFn = (hash: Uint8Array) => Promise<{buf: Uint8Array, rc: number, deps: Set<string>}>;
+export type PutFn =  (batch: Batch) => Promise<void>;
+
+export function makeCachedStore(hashFn: HashFn, fetch: FetchFn, put: PutFn) {
   const cachedInferShape = makeShapeInferencer(inferShape => makeWeakCache(inferShape, "shape-cache"));
   const newBatch = (batch: Batch) => makeWriterContext(cachedInferShape, makeWriter => {
     const fn = makeWeakCache((value: unknown) => makeWeakCache((shape: Shape) => {
@@ -14,7 +17,7 @@ export function makeCachedStore(hashFn: HashFn, fetch: FetchFn, put: (batch: Bat
       const deps = write(value, shape);
       const buf = w.buf.slice(0, w.pos);
       const hash = hashFn.fn(buf);
-      batch.pin(hash, buf, deps);
+      batch.pin(hash.toHex(), buf, deps);
       return [hash, buf.byteLength] as const;
     }), "write-cache");
     // writeRoot function:
@@ -23,10 +26,9 @@ export function makeCachedStore(hashFn: HashFn, fetch: FetchFn, put: (batch: Bat
       return res;
     }
   });
-  const readRoot = makeReaderContext(hashFn.len, fetch, makeReader => {
+  const readRoot = makeReaderContext(hashFn.len, makeReader => {
     const fn = makeWeakCache((hash: Uint8Array) => makeWeakCache(async (shape: Shape) => {
-      const buf = await fetch(hash);
-      if (!buf) throw new Error("no such hash!!");
+      const {buf} = await fetch(hash);
       const r = new ByteReader(buf);
       const read = makeReader(r);
       return read(shape);
@@ -43,9 +45,10 @@ export function makeCachedStore(hashFn: HashFn, fetch: FetchFn, put: (batch: Bat
     put(batch);
     return hash;
   }
-  const unpin = (hash: Uint8Array) => {
+  const unpin = async (hash: Uint8Array) => {
+    const {buf, deps} = await fetch(hash);
     const batch = makeBatch();
-    batch.unpin(hash);
+    batch.pin(hash.toHex(), buf, deps, -1);
     put(batch);
   }
   const get = (hash: Uint8Array) => {

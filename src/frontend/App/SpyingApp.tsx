@@ -227,8 +227,12 @@ export function SpyingApp() {
       // @ts-ignore
       setStored(async (prev) => {
         const hash = store.pin(state);
-        const restored = store.get(hash);
-        console.log({restored});
+        console.log('stored', hash.toHex());
+        
+        const restored = await store.get(hash);
+        console.log('restored', {restored});
+        console.log('deleteing ...');
+        
         store.unpin(hash);
 
         
