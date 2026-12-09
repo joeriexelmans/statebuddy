@@ -18,8 +18,10 @@ import { MouseIcon } from "./TopPanel/MouseIcon";
 import * as PL from "../../util/persistent_list";
 import { blake3hash } from "@/serializer/hash/blake3";
 import { makeInMemoryStore } from "@/serializer/store/memory";
+import { makeIndexedDBStore } from "@/serializer/store/indexeddb";
 
-const store = makeInMemoryStore(blake3hash)
+// const store = makeInMemoryStore(blake3hash)
+const store = makeIndexedDBStore(indexedDB, blake3hash);
 
 const CBOR = new Encoder({
   structuredClone: true,

@@ -5,7 +5,13 @@ import { makeShapeInferencer } from "./infer_shape";
 import { makeReaderContext } from "./reader";
 import { Deps, HashFn, makeShapeWriter, makeWriterContext, WriteRootOutput } from "./writer";
 
-export type FetchFn = (hash: Uint8Array) => Promise<{buf: Uint8Array, rc: number, deps: Deps}>;
+export type StoreItem = {
+  bf: Uint8Array<ArrayBuffer>, // data buffer
+  dp: Set<string>, // dependencies
+  rc: number, // reference count
+};
+
+export type FetchFn = (hash: Uint8Array) => Promise<StoreItem>;
 export type PutFn =  (batch: Batch) => Promise<void>;
 
 export function makeCachedStore(hashFn: HashFn, fetch: FetchFn, put: PutFn) {
@@ -21,9 +27,10 @@ export function makeCachedStore(hashFn: HashFn, fetch: FetchFn, put: PutFn) {
   }
 
   // we memoize the 'Shape' of each value.
-  const cachedInferShape = makeShapeInferencer(inferShape => makeWeakCache(inferShape));
+  const cachedInferShape = makeShapeInferencer(inferShape => wrapWeakCache(inferShape));
 
   const writeCache = new WeakMap<object,WeakMap<object,WriteRootOutput>>();
+  const readCache = new WeakValueCache<unknown>();
 
   let writeHits = 0;
   let writeMisses = 0;
@@ -68,23 +75,20 @@ export function makeCachedStore(hashFn: HashFn, fetch: FetchFn, put: PutFn) {
   let readHits = 0;
   let readMisses = 0;
   const readRoot = makeReaderContext(hashFn, makeReader => {
-    const cache = new WeakValueCache();
     return async (hash: Uint8Array, shape: ReadShapeInfo) => {
       // this is actually 10x faster than String.fromCharCode(...)
       const key = hash.toHex() + shape.hash.toHex();
-
-      const found = cache.get(key);
+      const found = readCache.get(key);
       if (found) {
         readHits++;
         return found;
       }
-
       readMisses++;
-      const {buf} = await fetch(hash);
-      const r = new ByteReader(buf);
+      const {bf} = await fetch(hash);
+      const r = new ByteReader(bf);
       const read = makeReader(r);
       const result = await read(shape.shape);
-      cache.set(key, result);
+      readCache.set(key, result);
       return result;
     }
   });
@@ -100,9 +104,9 @@ export function makeCachedStore(hashFn: HashFn, fetch: FetchFn, put: PutFn) {
     return [hash, promise] as const;
   }
   const unpin = async (hash: Uint8Array) => {
-    const {buf, deps} = await fetch(hash);
+    const {bf, dp} = await fetch(hash);
     const batch = makeBatch();
-    batch.pin(hash.toHex(), buf, deps, -1);
+    batch.pin(hash.toHex(), bf, dp, -1);
     return put(batch);
   }
   const get = (hash: Uint8Array) => {
@@ -115,7 +119,7 @@ export function makeCachedStore(hashFn: HashFn, fetch: FetchFn, put: PutFn) {
   return {pin, unpin, get};
 }
 
-function makeWeakCache<K,V>(
+function wrapWeakCache<K,V>(
   onMiss: (key: K) => V,
   onHit: (key: K, value: V) => V = (_k,v) => v,
 ) {

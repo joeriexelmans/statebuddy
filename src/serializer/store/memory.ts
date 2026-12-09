@@ -1,10 +1,9 @@
 import { Batch } from "../batch";
-import { FetchFn, makeCachedStore } from "../cache";
+import { FetchFn, makeCachedStore, StoreItem } from "../cache";
 import { HashFn } from "../writer";
 
 export function makeInMemoryStore(hashFn: HashFn) {
-  const store = new Map<string, {buf: Uint8Array, rc: number, deps: Set<string>}>();
-  console.log(store);
+  const store = new Map<string, StoreItem>();
   const fetch: FetchFn = async (key: Uint8Array) => {
     const hex = key.toHex();
     const found = store.get(hex);
@@ -13,9 +12,9 @@ export function makeInMemoryStore(hashFn: HashFn) {
   }
   const put = (batch: Batch) => {
     const items = [];
-    for (const [hex, {buf, deps, delta}] of batch.m) {
+    for (const [hex, {bf, dp, delta}] of batch.m) {
       const item = store.get(hex) || (() => {
-        const item = {buf, rc: 0, deps};
+        const item = {bf: bf.slice(), rc: 0, dp};
         store.set(hex, item);
         return item;
       })();
@@ -28,10 +27,10 @@ export function makeInMemoryStore(hashFn: HashFn) {
     // console.log('store size', store.size);
     return Promise.resolve();
   }
-  function collectGarbage(hex: string, item: {deps: Set<string>, rc: number}) {
+  function collectGarbage(hex: string, item: StoreItem) {
     if (item.rc === 0) {
       store.delete(hex);
-      for (const dep of item.deps) {
+      for (const dep of item.dp) {
         const child = store.get(dep);
         if (child) {
           child.rc -= 1;

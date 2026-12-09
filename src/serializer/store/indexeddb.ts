@@ -1,12 +1,6 @@
 import { Batch } from "../batch";
-import { makeCachedStore } from "../cache";
+import { makeCachedStore, StoreItem } from "../cache";
 import { HashFn } from "../writer";
-
-type StoreItem = {
-  bf: Uint8Array<ArrayBuffer>, // data buffer
-  dp: Uint8Array<ArrayBuffer>[], // dependencies
-  rc: number, // reference count
-};
 
 export function makeIndexedDBStore(dbFactory: IDBFactory, hashFn: HashFn) {
   const dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
@@ -25,22 +19,47 @@ export function makeIndexedDBStore(dbFactory: IDBFactory, hashFn: HashFn) {
     const db = await dbPromise;
     const tx = db.transaction(["store"], "readonly");
     const store = tx.objectStore("store");
-    return (await wrap<StoreItem>(store.get(key.slice())))?.bf;
+    const item = await wrap<StoreItem>(store.get(key.toHex()));
+    if (item === undefined) {
+      throw new Error("not in store!");
+    }
+    return item;
   }
   const put = async (batch: Batch) => {
-    // a 'put' only happens 
+    // one transaction per batch
     const db = await dbPromise;
-    const tx = db.transaction(["store"], "readonly");
+    const tx = db.transaction(["store"], "readwrite");
     const store = tx.objectStore("store");
-    for (const [hex, {hash, buf, deps, delta}] of batch.m) {
-      const item = await wrap<StoreItem>(store.get(hash));
+
+    const writeUpdatedItem = async (hex: string, item: StoreItem) => {
+      if (item.rc === 0) {
+        wrap(store.delete(hex)); // await or not?
+        // reduce refcount of all dependencies:
+        for (const hex of item.dp) {
+          const item = await wrap(store.get(hex));
+          if (item) {
+            const updatedItem = {...item, rc: item.rc-1};
+            writeUpdatedItem(hex, updatedItem);
+          }
+        }
+      }
+      else {
+        store.put(item, hex);
+      }
+    };
+
+    for (const [hex, {bf, dp, delta}] of batch.m) {
+      const item = await wrap<StoreItem>(store.get(hex));
       if (item) {
         // update refcount
-        (store.put({...item, rc: item.rc + delta}, hash));
+        const updatedItem = {...item, rc: item.rc + delta};
+        await writeUpdatedItem(hex, updatedItem);
       }
       else {
         // create store item
-        (store.put({bf: buf, deps, rc: delta}, hash));
+        if (delta !== 0) {
+          (store.put({bf: bf, dp, rc: delta}, hex));
+        }
       }
     }
     return new Promise<void>((resolve, reject) => {
@@ -51,7 +70,8 @@ export function makeIndexedDBStore(dbFactory: IDBFactory, hashFn: HashFn) {
       tx.onerror = () => reject(tx.error);
     })
   }
-  return makeCachedStore(hashFn, fetch, put);
+
+  return {...makeCachedStore(hashFn, fetch, put)};
 }
 
 function wrap<T>(req: IDBRequest<T>) {

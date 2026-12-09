@@ -7,7 +7,7 @@ export function VariablesPanel({variables, environment}: {variables: Set<string>
       .map(([key, val]) => [key.split('.')[1], val]) // <-- drop scope information (only keep variable name)
       // .filter(([key]) => !key.startsWith('_')) // <-- drop builtin variables
       .sort(([keyA], [keyB]) => (keyA as string).localeCompare(keyB)) // <-- sort alphabetically
-      .map(([key, val]) => <div>
+      .map(([key, val]) => <div key={key}>
         <span style={{
           // fontWeight: 'bold',
           color: key.startsWith('_') ? 'var(--inactive-fg-color)' : undefined,
