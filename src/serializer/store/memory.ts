@@ -4,6 +4,7 @@ import { HashFn } from "../writer";
 
 export function makeInMemoryStore(hashFn: HashFn) {
   const store = new Map<string, {buf: Uint8Array, rc: number, deps: Set<string>}>();
+  console.log(store);
   const fetch: FetchFn = async (key: Uint8Array) => {
     const hex = key.toHex();
     const found = store.get(hex);
@@ -24,7 +25,7 @@ export function makeInMemoryStore(hashFn: HashFn) {
     for (const [hex, item] of items) {
       collectGarbage(hex, item);
     }
-    console.log('store size', store.size);
+    // console.log('store size', store.size);
     return Promise.resolve();
   }
   function collectGarbage(hex: string, item: {deps: Set<string>, rc: number}) {

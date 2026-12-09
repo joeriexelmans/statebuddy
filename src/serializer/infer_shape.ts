@@ -1,14 +1,12 @@
 import { transformJSON } from "@/util/json";
-import { MAP_TAGS, SEQ_TAGS, Shape, PRIM_SHAPES, ShapeInfo } from "./common";
+import { ANY, BOOLEAN, MAP_TAGS, NULL, NUMBER, SEQ_TAGS, Shape, STRING, UNDEFINED, WriteShapeInfo } from "./common";
 import { arraysEqual } from "@/util/is_equal";
 
-const {UNDEFINED, NULL, NUMBER, STRING, ANY, BOOLEAN} = PRIM_SHAPES;
-
-export type InferShapeFn = (value: unknown) => ShapeInfo;
+export type InferShapeFn = (value: unknown) => WriteShapeInfo;
 
 export function makeShapeInferencer(fn: (inferShape: InferShapeFn) => InferShapeFn, inlineThreshold = 512): InferShapeFn {
   const inferShape = fn(function inferShape(value: unknown) {
-    const shapeInfo = transformJSON<ShapeInfo>(value, {
+    const shapeInfo = transformJSON<WriteShapeInfo>(value, {
       undefined: () => ({shape: UNDEFINED, payload: 0}),
       null: () => ({shape: NULL, payload: 0}),
       number: (n) => ({shape: NUMBER, payload: numberPayload(n)}),
@@ -37,7 +35,7 @@ export function makeShapeInferencer(fn: (inferShape: InferShapeFn) => InferShape
     }
     return shapeInfo;
   });
-  function getSeqShape(es: Iterable<unknown>, tag: keyof typeof SEQ_TAGS): ShapeInfo {
+  function getSeqShape(es: Iterable<unknown>, tag: keyof typeof SEQ_TAGS): WriteShapeInfo {
     let commonShape;
     let payload = 0;
     let i = 0;
@@ -52,17 +50,17 @@ export function makeShapeInferencer(fn: (inferShape: InferShapeFn) => InferShape
       }
       i++
     }
-    const shape: Shape = {
+    const shape: Shape<WriteShapeInfo> = {
       t: 'seqlike',
       tag,
       elem: commonShape || ANY,
     };
     return {shape, payload: varintSize(i) + payload}
   }
-  function getMapShape(entries: [string, unknown][], tag: keyof typeof MAP_TAGS): ShapeInfo {
+  function getMapShape(entries: [string, unknown][], tag: keyof typeof MAP_TAGS): WriteShapeInfo {
     const keys = entries.map(([k]) => k)
     const infos = entries.map(([_,v]) => inferShape(v));
-    const shape: Shape = {
+    const shape: Shape<WriteShapeInfo> = {
       t: 'maplike',
       tag,
       keys,
@@ -73,7 +71,7 @@ export function makeShapeInferencer(fn: (inferShape: InferShapeFn) => InferShape
   return inferShape;
 }
 
-function unify(a: Shape, b: Shape): Shape {
+function unify(a: Shape<WriteShapeInfo>, b: Shape<WriteShapeInfo>): Shape<WriteShapeInfo> {
   if (a.t === 'prim' && b.t === 'prim') return a.tag === b.tag ? a : ANY;
   if (a.t === 'seqlike' && b.t === 'seqlike') {
     if (a.tag === b.tag) {

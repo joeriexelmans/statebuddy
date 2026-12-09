@@ -16,10 +16,8 @@ import { PersistentApp } from "./PersistentApp";
 import { MouseIcon } from "./TopPanel/MouseIcon";
 
 import * as PL from "../../util/persistent_list";
-import { makeCachedStore } from "@/serializer/cache";
 import { blake3hash } from "@/serializer/hash/blake3";
 import { makeInMemoryStore } from "@/serializer/store/memory";
-import { PRIM_SHAPES } from "@/serializer/common";
 
 const store = makeInMemoryStore(blake3hash)
 
@@ -226,16 +224,26 @@ export function SpyingApp() {
     {keys: ["9"], action: () => {
       // @ts-ignore
       setStored(async (prev) => {
-        const hash = store.pin(state);
-        console.log('stored', hash.toHex());
+        console.time('serialize (sync)')
+        const [hash, promise] = store.pin(state);
+        console.timeEnd('serialize (sync)')
+        console.log(hash.toHex());
+        console.time('put in store (async)');
+        await promise;
+        console.timeEnd('put in store (async)');
+        
 
         if (prev) {
-          console.log('deleting prev ...');
-          store.unpin(await prev);
+          const p = await prev;
+          console.time('unpin prev (async)');
+          await store.unpin(p);
+          console.timeEnd('unpin prev (async)');
         }
         
-        // const restored = await store.get(hash);
-        // console.log('restored', {restored});
+        console.time('restore (async)')
+        const restored = await store.get(hash);
+        console.timeEnd('restore (async)')
+        console.log({restored});
 
         return hash;
       })

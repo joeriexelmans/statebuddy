@@ -1,12 +1,13 @@
 import { ByteReader } from "./byte_writer_reader";
-import { MAP_TAGS, NUMBER_TAGS, PRIM_SHAPES, PRIM_TAGS, REF_TAG, SEQ_TAGS, Shape } from "./common";
+import { ANY, BOOLEAN, MAP_TAGS, NULL, NUMBER, NUMBER_TAGS, PRIM_TAGS, ReadShapeInfo, REF_TAG, SEQ_TAGS, Shape, STRING, UNDEFINED } from "./common";
+import { HashFn } from "./writer";
 
-type ReadRootFn = (hash: Uint8Array, shape: Shape) => unknown | Promise<unknown>
-type MakeReaderFn = (r: ByteReader) => (s: Shape) => unknown | Promise<unknown>;
+type ReadRootFn = (hash: Uint8Array, shape: ReadShapeInfo) => unknown | Promise<unknown>
+type MakeReaderFn = (r: ByteReader) => (s: Shape<ReadShapeInfo>) => unknown | Promise<unknown>;
 
-export function makeReaderContext(hashLen: number, fn: (makeReader: MakeReaderFn) => ReadRootFn) {
+export function makeReaderContext(hashFn: HashFn, fn: (makeReader: MakeReaderFn) => ReadRootFn) {
   const readRoot = fn(function makeReader(r: ByteReader) {
-    async function read(shape: Shape): Promise<unknown> {
+    async function read(shape: Shape<ReadShapeInfo>): Promise<unknown> {
       switch (shape.t) {
         case 'prim':
           switch (shape.tag) {
@@ -23,26 +24,26 @@ export function makeReaderContext(hashLen: number, fn: (makeReader: MakeReaderFn
             }
             case 'ANY': {
               const actualShape = readShape();
-              return read(actualShape);
+              return await read(actualShape);
             }
           }
         case 'ref': {
-          const hash = r.bytesNonCopy(hashLen);
-          return await readRoot(hash, shape.shapeInfo.shape);
+          const hash = r.bytesNonCopy(hashFn.len);
+          return await readRoot(hash, shape.shapeInfo);
         }
         case 'seqlike': {
           const len = r.varint();
           if (shape.tag === 'ARRAY') {
             const arr = new Array(len);
             for (let i=0; i<len; i++) {
-              arr[i] = read(shape.elem);
+              arr[i] = await read(shape.elem);
             }
             return arr;
           }
           else {
             const set = new Set();
             for (let i=0; i<len; i++) {
-              set.add(read(shape.elem));
+              set.add(await read(shape.elem));
             }
             return set;
           }
@@ -51,40 +52,43 @@ export function makeReaderContext(hashLen: number, fn: (makeReader: MakeReaderFn
           if (shape.tag === 'OBJECT') {
             const obj = {} as {[key: string]: unknown};
             for (let i=0; i<shape.values.length; i++) {
-              obj[shape.keys[i]] = read(shape.values[i]);
+              obj[shape.keys[i]] = await read(shape.values[i]);
             }
             return obj;
           }
           else {
             const map = new Map<string, unknown>();
             for (let i=0; i<shape.values.length; i++) {
-              map.set(shape.keys[i], read(shape.values[i]));
+              map.set(shape.keys[i], await read(shape.values[i]));
             }
             return map;
           }
         }
       }
     }
-    function readShape(): Shape {
+    function readShape(): Shape<ReadShapeInfo> {
       const tag = r.u8();
       switch (tag) {
         case PRIM_TAGS.UNDEFINED:
-          return PRIM_SHAPES.UNDEFINED;
+          return UNDEFINED;
         case PRIM_TAGS.NULL:
-          return PRIM_SHAPES.NULL;
+          return NULL;
         case PRIM_TAGS.BOOLEAN:
-          return PRIM_SHAPES.BOOLEAN;
+          return BOOLEAN;
         case PRIM_TAGS.NUMBER:
-          return PRIM_SHAPES.NUMBER;
+          return NUMBER;
         case PRIM_TAGS.STRING:
-          return PRIM_SHAPES.STRING;
+          return STRING;
         case PRIM_TAGS.ANY:
-          return PRIM_SHAPES.ANY;
+          return ANY;
         case REF_TAG: {
-          const payload = r.varint();
+          const shapeBegin = r.pos;
           const shape = readShape();
+          const shapeEnd = r.pos;
+          const shapeBuf = r.buf.subarray(shapeBegin, shapeEnd);
+          const shapeHash = hashFn.fn(shapeBuf);
           return {t: 'ref', shapeInfo: {
-            shape, payload,
+            shape, hash: shapeHash,
           }};
         }
         case SEQ_TAGS.ARRAY:
@@ -99,12 +103,12 @@ export function makeReaderContext(hashLen: number, fn: (makeReader: MakeReaderFn
       throw new Error("error!! tag=" + tag);
     }
 
-    function readSeqLike(tag: keyof typeof SEQ_TAGS): Shape {
+    function readSeqLike(tag: keyof typeof SEQ_TAGS): Shape<ReadShapeInfo> {
       const elem = readShape();
       return {t: 'seqlike', elem, tag};
     }
 
-    function readMapLike(tag: keyof typeof MAP_TAGS): Shape {
+    function readMapLike(tag: keyof typeof MAP_TAGS): Shape<ReadShapeInfo> {
       const numFields = r.varint();
       let keys = new Array(numFields);
       let values = new Array(numFields);

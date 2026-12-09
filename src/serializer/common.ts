@@ -25,15 +25,21 @@ export const NUMBER_TAGS = {
   VARNEGINT:    0b11000000, // 
 }
 
-export type Shape =
+export type Shape<ShapeInfo> =
   | {t: 'prim', tag: keyof typeof PRIM_TAGS}
-  | {t: 'maplike', tag: keyof typeof MAP_TAGS, keys: string[], values: Shape[]}
-  | {t: 'seqlike', tag: keyof typeof SEQ_TAGS, elem: Shape}
+  | {t: 'maplike', tag: keyof typeof MAP_TAGS, keys: string[], values: Shape<ShapeInfo>[]}
+  | {t: 'seqlike', tag: keyof typeof SEQ_TAGS, elem: Shape<ShapeInfo>}
   | {t: 'ref', shapeInfo: ShapeInfo}
 
-export type ShapeInfo = {shape: Shape, payload: number};
+// When serializing the shape of a value, we need to know the estimated size of the value to decide when to 'split' the value into a separate store chunk
+export type WriteShapeInfo = {shape: Shape<WriteShapeInfo>, payload: number};
 
+// When deserializing the shape of a value, we also keep the hash of the serialized shape because it serves as a key in our read-cache.
+export type ReadShapeInfo = {shape: Shape<ReadShapeInfo>, hash: Uint8Array};
 
-// @ts-ignore
-export const PRIM_SHAPES: {[Property in keyof typeof PRIM_TAGS]: Shape} = Object.fromEntries(Object.keys(PRIM_TAGS).map((tag) =>
-  ([tag, {t: 'prim', tag} as Shape])));
+export const UNDEFINED: Shape<any> = {t: 'prim', tag: 'UNDEFINED'};
+export const NULL: Shape<any> = {t: 'prim', tag: 'NULL'};
+export const NUMBER: Shape<any> = {t: 'prim', tag: 'NUMBER'};
+export const STRING: Shape<any> = {t: 'prim', tag: 'STRING'};
+export const ANY: Shape<any> = {t: 'prim', tag: 'ANY'};
+export const BOOLEAN: Shape<any> = {t: 'prim', tag: 'BOOLEAN'};
